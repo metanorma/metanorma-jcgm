@@ -1,0 +1,135 @@
+metanorma_name: jcgm
+organization_name_short: BIPM
+organization_name_long: 
+  fr: Bureau international des poids et mesures
+  en: Bureau International des Poids et Mesures
+document_namespace: https://www.metanorma.org/ns/standoc
+xml_root_tag: 'jcgm-standard'
+docid_template: "{{ org_abbrev }} {{ docnumeric }}"
+html_bodyfont: Times New Roman
+html_headerfont: Times New Roman
+html_normalfontsize: "15px"
+html_footnotefontsize: "0.9em"
+i18nyaml: 
+  en: lib/isodoc/jcgm/i18n-en.yaml
+  fr: lib/isodoc/jcgm/i18n-fr.yaml
+validate_rng_file: lib/metanorma/jcgm/jcgm.rng
+htmlcoverpage: lib/isodoc/jcgm/html/html_bipm_titlepage.html
+htmlintropage: lib/isodoc/jcgm/html/html_bipm_intro.html
+htmlstylesheet: lib/isodoc/jcgm/html/htmlstyle.scss
+boilerplate:
+  en: lib/metanorma/jcgm/boilerplate-en.adoc
+  fr: lib/metanorma/jcgm/boilerplate-en.adoc
+published_stages:
+  - in-force
+  - retired
+default_stage: in-force
+stage_abbreviations:
+  draft-proposal:
+  draft-development:
+  in-force:
+  retired:
+doctypes:
+  - brochure
+  - mise-en-pratique
+  - rapport
+  - monographie
+  - guide
+  - meeting-report
+  - technical-report
+  - working-part-note
+  - strategy
+  - cipm-mra
+  - resolution
+  - policy
+default_doctype: brochure
+committees:
+  - CGPM
+  - General Conference on Weights and Measures
+  - Conférence générale des poids et mesures
+  - CIPM
+  - International Committee for Weights and Measures
+  - Comité international des poids et mesures 
+  - BIPM
+  - International Bureau of Weights and Measures
+  - Bureau International des Poids et Mesures
+  - CCAUV
+  - Consultative Committee for Acoustics, Ultrasound and Vibration
+  - Comité consultatif de l'acoustique, des ultrasons et des vibrations 
+  - CCEM
+  - Consultative Committee for Electricity and Magnetism
+  - Comité consultatif d'électricité et magnétisme 
+  - CCL
+  - Consultative Committee for Length
+  - Comité consultatif des longueurs 
+  - CCM
+  - Consultative Committee for Mass and Related Quantities
+  - Comité consultatif pour la masse et les grandeurs apparentées 
+  - CCPR
+  - Consultative Committee for Photometry and Radiometry
+  - Comité consultatif de photométrie et radiométrie 
+  - CCQM
+  - "Consultative Committee for Amount of Substance: Metrology in Chemistry and Biology"
+  - "Comité consultatif pour la quantité de matière : métrologie en chimie et biologie"
+  - CCRI
+  - Consultative Committee for Ionizing Radiation
+  - Comité consultatif des rayonnements ionisants 
+  - CCT
+  - Consultative Committee for Thermometry
+  - Comité consultatif de thermométrie 
+  - CCTF
+  - Consultative Committee for Time and Frequency
+  - Comité consultatif du temps et des fréquences 
+  - CCU
+  - Consultative Committee for Units
+  - Comité consultatif des unités 
+  - CCL-CCTF-WGFS
+  - CCL-CCTF Frequency Standards Working Group
+  - JCGM
+  - Joint Committee for Guides in Metrology
+  - Comité commun pour les guides en métrologie
+  - JCRB
+  - Joint Committee of the Regional Metrology Organizations and the BIPM
+  - Comité mixte des organisations régionales de métrologie et du BIPM
+  - JCTLM
+  - Joint Committee for Traceability in Laboratory Medicine
+  - Comité commun pour la traçabilité en médecine de laboratoire
+  - INetQI
+  - International Network on Quality Infrastructure
+committee_types:
+  - committee
+  - workgroup
+metadata_extensions:
+  structuredidentifier:
+    docnumber:
+    partnumber:
+     _output: part
+    appendix-id:
+      _output: appendix
+    annex-id:
+      _output: annexid
+  comment-period:
+    comment-period-from:
+      _output: from
+    comment-period-to:
+      _output: to
+  si-aspect:
+  meeting-note:
+relations:
+  - supersedes
+  - superseded-by
+fonts_manifest:
+  Arial:
+  Times New Roman:
+  Work Sans:
+  Work Sans Black:
+  Work Sans ExtraBold:
+  Work Sans ExtraLight:
+  Work Sans Light:
+  Work Sans Medium:
+  Work Sans SemiBold:
+  Work Sans Thin:
+  STIX Two Math:
+  Source Han Sans:
+  Source Han Sans Normal:
+  TeXGyreChorus:

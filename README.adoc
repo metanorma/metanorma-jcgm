@@ -1,0 +1,41 @@
+= metanorma-jcgm: Metanorma processor for JCGM
+
+image:https://img.shields.io/gem/v/metanorma-jcgm.svg["Gem Version", link="https://rubygems.org/gems/metanorma-jcgm"]
+image:https://github.com/metanorma/metanorma-jcgm/workflows/rake/badge.svg["Build Status", link="https://github.com/metanorma/metanorma-jcgm/actions?workflow=rake"]
+
+== Functionality
+
+This gem processes https://www.metanorma.com[Metanorma documents] following
+the Metanorma model for Joint Committee for Guides in Metrology (JCGM)
+documents (the GUM/VIM family). JCGM follows ISO conventions; the flavor
+vendors the ISO-family presentation and metadata layer it relies on, and
+does not depend on `metanorma-iso`.
+
+The following outputs are supported:
+
+* `.xml` — canonical Metanorma XML representation (root tag `jcgm-standard`)
+* `.html` — HTML rendering
+* `.pdf` — PDF rendering (JCGM XSL-FO stylesheet)
+
+== Usage
+
+[source,console]
+----
+$ metanorma --type jcgm a.adoc                   # output HTML and PDF
+$ metanorma --type jcgm --extensions html a.adoc # output just HTML
+$ metanorma --type jcgm --extensions pdf a.pdf   # output just PDF
+$ metanorma --type jcgm --extensions xml a.adoc  # output Metanorma XML
+----
+
+== Repository
+
+This directory is the prepared `metanorma-jcgm` gem source extracted from
+`metanorma-bipm` per metanorma/metanorma#1664.
+
+NOTE: Repository creation (metanorma/metanorma-jcgm) and the first push are
+owner actions. CI secrets and release setup follow the metanorma-jis pattern
+once the repository exists.
+
+== Examples
+
+Sample documents are given in https://github.com/metanorma/mn-samples-jcgm[mn-samples-jcgm].
