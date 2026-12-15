@@ -1,9 +1,3 @@
-term_def_boilerplate: |
-      ISO and IEC maintain terminology databases for use in
-      standardization at the following addresses:
-
-      * ISO Online browsing platform: available at https://www.iso.org/obp[]
-      * IEC Electropedia: available at https://www.electropedia.org[]
 all_rights_reserved: All rights reserved
 reference_number: Reference number
 reference_number_abbrev: Ref. No.
@@ -198,3 +192,15 @@ prefacenote: NOTE
 listnote: Note
 termnote: Note % to entry
 authorized: Authorized
+note: "Note"
+see: see
+see_also: see also
+formula: Equation
+inequality: Inequality
+bibliography: References
+source: ""
+norm_with_refs_pref:
+      The following referenced documents are indispensable for the application of this document. 
+      For dated references, only the edition cited applies.
+      For undated references, the latest edition of the referenced
+      document (including any amendments) applies.
