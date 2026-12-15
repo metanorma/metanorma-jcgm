@@ -39,10 +39,6 @@ module IsoDoc
       def amd?(_docxml)
         false
       end
-
-      def clausedelim
-        ""
-      end
     end
   end
 end

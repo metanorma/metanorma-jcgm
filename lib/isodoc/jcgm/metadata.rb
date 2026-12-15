@@ -58,6 +58,7 @@ module IsoDoc
           set(k,
               isoxml&.at(ns("//bibdata/docidentifier[@type = '#{v}']"))&.text)
         end
+        set(:org_abbrev, "JCGM")
       end
 
       def part_title(part, titlenums, lang)
