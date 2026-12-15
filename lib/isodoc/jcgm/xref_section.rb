@@ -32,7 +32,20 @@ module IsoDoc
                                      xref: clause.at(ns("./title"))&.text }
         clause.xpath(ns("./clause"))
           .each_with_object(clause_counter(0)) do |c, i|
-          section_names1(c, semx(clause, "0"), i.increment(c).print, 2)
+          introduction_section_names1(c, semx(clause, "0"),
+                                      i.increment(c).print, 2)
+        end
+      end
+
+      # introduction subclauses carry the ISO subclause label ("Section"),
+      # unlike the JCGM main-clause subclauses (section_names1)
+      def introduction_section_names1(clause, parentnum, num, level)
+        unnumbered_section_name?(clause) and return num
+        lbl = clause_number_semx(parentnum, clause, num)
+        section_name_anchors(clause, lbl, level)
+        i = clause_counter(0)
+        clause.xpath(ns(subclauses)).each do |c|
+          introduction_section_names1(c, lbl, i.increment(c).print, level + 1)
         end
       end
 
