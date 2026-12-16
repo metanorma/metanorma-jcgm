@@ -242,7 +242,7 @@ RSpec.describe IsoDoc::Jcgm do
         <note><fmt-name id="_"><span class="fmt-caption-label">Note</span><span class="fmt-label-delim">:<tab/></span></fmt-name><p>This is a table about rice</p></note>
         </clause>
             <table id="C" unnumbered="true">
-              <name id="_">Second Table</name><fmt-name id="_"><span class="fmt-caption-label"><span class="fmt-element-name">Table</span></span><span class="fmt-caption-delim">.<tab/></span><semx element="name" source="_">Second Table</semx></fmt-name>
+              <name id="_">Second Table</name><fmt-name id="_"><semx element="name" source="_">Second Table</semx></fmt-name>
             </table>
             <quote>
             <table id="D">
