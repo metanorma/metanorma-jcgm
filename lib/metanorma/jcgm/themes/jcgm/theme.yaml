@@ -40,14 +40,14 @@ extra_css: |
   [data-theme="dark"] mark.search-match.search-current { background: #1a5a9e; }
 
 # Document identifier formatting
-doc_id_strip_prefix: "BIPM"
+doc_id_strip_prefix: "JCGM"
 
 # Publisher metadata
 publishers:
-  - "BIPM"
-publisher_name: "BIPM"
+  - "JCGM"
+publisher_name: "JCGM"
 logos_light:
-  "BIPM": "bipm-logo.svg"
+  "JCGM": "bipm-logo.svg"
 
 # Section ordering
 preface_order:

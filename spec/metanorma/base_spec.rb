@@ -56,8 +56,8 @@ RSpec.describe Metanorma::Jcgm do
           <title language='fr' type='title-cover'>Chef Title (SI)</title>
           <title language="fr" type="title-part-prefix">Partie 2.1</title>
           <title language="fr" type="title-appendix-prefix">Appendice ABC</title>
-          <docidentifier primary="true" type="BIPM">JCGM 1000-2.1 AABC</docidentifier>
-          <docidentifier type="BIPM-parent-document">JCGM 1000</docidentifier>
+          <docidentifier primary="true" type="JCGM">JCGM 1000-2.1 AABC</docidentifier>
+          <docidentifier type="JCGM-parent-document">JCGM 1000</docidentifier>
           <docnumber>1000</docnumber>
           <date type='implemented'>
             <on>D</on>
@@ -69,8 +69,8 @@ RSpec.describe Metanorma::Jcgm do
           <contributor>
             <role type='author'/>
             <organization>
-              <name>Bureau international des poids et mesures</name>
-              <abbreviation>BIPM</abbreviation>
+              <name>Comité commun pour les guides en métrologie</name>
+              <abbreviation>JCGM</abbreviation>
             </organization>
           </contributor>
                 <contributor>
@@ -78,7 +78,7 @@ RSpec.describe Metanorma::Jcgm do
             <description>committee</description>
          </role>
          <organization>
-            <name>Bureau international des poids et mesures</name>
+            <name>Comité commun pour les guides en métrologie</name>
             <subdivision type="Committee" subtype="A">
                <name language="en">TC</name>
                <name language="fr">CT</name>
@@ -94,8 +94,8 @@ RSpec.describe Metanorma::Jcgm do
           <contributor>
             <role type='publisher'/>
             <organization>
-              <name>Bureau international des poids et mesures</name>
-              <abbreviation>BIPM</abbreviation>
+              <name>Comité commun pour les guides en métrologie</name>
+              <abbreviation>JCGM</abbreviation>
             </organization>
           </contributor>
           <edition>2</edition>
@@ -110,8 +110,8 @@ RSpec.describe Metanorma::Jcgm do
             <from>2001</from>
             <owner>
               <organization>
-                <name>Bureau international des poids et mesures</name>
-                <abbreviation>BIPM</abbreviation>
+                <name>Comité commun pour les guides en métrologie</name>
+                <abbreviation>JCGM</abbreviation>
               </organization>
             </owner>
           </copyright>

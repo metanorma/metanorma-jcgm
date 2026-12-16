@@ -1,8 +1,8 @@
 metanorma_name: jcgm
-organization_name_short: BIPM
-organization_name_long: 
-  fr: Bureau international des poids et mesures
-  en: Bureau International des Poids et Mesures
+organization_name_short: JCGM
+organization_name_long:
+  fr: Comité commun pour les guides en métrologie
+  en: Joint Committee for Guides in Metrology
 document_namespace: https://www.metanorma.org/ns/standoc
 xml_root_tag: 'jcgm-standard'
 docid_template: "{{ org_abbrev }} {{ docnumeric }}"

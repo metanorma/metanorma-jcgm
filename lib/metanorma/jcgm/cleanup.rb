@@ -45,13 +45,13 @@ module Metanorma
         parts.empty? and return
         id_alt = id.dup
         id.next = id_alt
-        id_alt["type"] = "BIPM-parent-document"
+        id_alt["type"] = "JCGM-parent-document"
         id_alt.delete("primary")
         bibdata_docidentifier_enhance(id, parts)
       end
 
       def bibdata_docidentifier_i18n_prep(isoxml)
-        id = isoxml.at("//bibdata/docidentifier[@type = 'BIPM']")
+        id = isoxml.at("//bibdata/docidentifier[@type = 'JCGM']")
         parts = %w(appendix annexid part subpart).each_with_object({}) do |w, m|
           dn = isoxml.at("//bibdata/ext/structuredidentifier/#{w}") and
             m[w] = dn.text

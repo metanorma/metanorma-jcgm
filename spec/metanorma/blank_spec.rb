@@ -21,7 +21,7 @@ RSpec.describe Metanorma::Jcgm do
              <description>committee</description>
           </role>
           <organization>
-             <name>Bureau International des Poids et Mesures</name>
+             <name>Joint Committee for Guides in Metrology</name>
              <subdivision type='Committee'>
                 <name language='en'>Joint Committee for Guides in Metrology</name>
                 <identifier>JCGM</identifier>

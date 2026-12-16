@@ -66,8 +66,10 @@ module Metanorma
           parts << jcgm_band_html("document-type-band", "document-type", type_line)
           parts << jcgm_doc_number_html(bibdata, year)
           parts << jcgm_cover_title_html(title_runs, "cover-title cover-title-sub")
+          org_name = Metanorma::Jcgm.configuration.organization_name_long[lang] ||
+            "Joint Committee for Guides in Metrology"
           parts << jcgm_text_html("coverpage-logo",
-                                  "Bureau International de Poids et Mesures #{year}".strip)
+                                  "#{org_name} #{year}".strip)
           committee = jcgm_committee_line(bibdata, lang)
           parts << jcgm_text_html("coverpage-tc-name", committee) if committee
           authors = jcgm_cover_authors(bibdata)
@@ -281,7 +283,7 @@ module Metanorma
         def jcgm_org_abbrev(bibdata)
           committee = jcgm_committee(bibdata)
           acronym = safe_attr(committee, :acronym).to_s.strip
-          acronym.empty? ? "BIPM" : acronym
+          acronym.empty? ? "JCGM" : acronym
         end
 
         def jcgm_committee(bibdata)
