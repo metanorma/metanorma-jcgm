@@ -29,7 +29,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
   spec.add_dependency "asciidoctor"
-  spec.add_dependency "metanorma", "~> 3.0.5"
+  spec.add_dependency "metanorma", "~> 3.5.54"
   spec.add_dependency "lutaml", "~> 0.12.0"
   spec.add_dependency "metanorma-document", "~> 0.5.15"
   spec.add_dependency "plurimath", "~> 0.12"
