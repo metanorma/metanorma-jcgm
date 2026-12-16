@@ -91,7 +91,7 @@ end
 BLANK_HDR = <<~"HDR".freeze
     <metanorma xmlns="https://www.metanorma.org/ns/standoc" version="#{Metanorma::Jcgm::VERSION}" type="semantic" flavor="jcgm">
     <bibdata type="standard">
-      <docidentifier primary="true" type="BIPM">JCGM</docidentifier>
+      <docidentifier primary="true" type="JCGM">JCGM</docidentifier>
       <contributor>
         <role type="author"/>
         <organization>

@@ -16,11 +16,11 @@ module IsoDoc
       end
 
       def bibdata_logo_publisher(bibdata)
-        bipm = bibdata.at(ns("./contributor[role/@type = 'publisher']/" \
-          "organization[abbreviation = 'BIPM']")) or return
+        jcgm = bibdata.at(ns("./contributor[role/@type = 'publisher']/" \
+          "organization[abbreviation = 'JCGM']")) or return
         logo_full = svg_load("logo", "bipm-logo_full.svg")
         logo_small = svg_load("logo", "bipm-logo_bipm.svg")
-        bipm << <<~XML
+        jcgm << <<~XML
           <logo type="full"><image src="" mimetype="image/svg+xml">#{logo_full}</image></logo>
           <logo type="small"><image src="" mimetype="image/svg+xml">#{logo_small}</image></logo>
         XML
@@ -52,7 +52,7 @@ module IsoDoc
       end
 
       def bibdata_id(bibdata)
-        id = bibdata.at(ns("./docidentifier[@type = 'BIPM-parent-document']")) or
+        id = bibdata.at(ns("./docidentifier[@type = 'JCGM-parent-document']")) or
           return
         parts = %w(appendix annexid part subpart).each_with_object([]) do |w, m|
           dn = bibdata.at(ns("./ext/structuredidentifier/#{w}"))
@@ -63,7 +63,7 @@ module IsoDoc
       end
 
       def bibdata_id1(lang, id, parts, alt)
-        id["type"] = "BIPM"
+        id["type"] = "JCGM"
         id["language"] = lang
         m = []
         parts.each_with_index do |p, i|
