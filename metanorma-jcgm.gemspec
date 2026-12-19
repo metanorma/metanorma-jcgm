@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "asciidoctor"
   spec.add_dependency "metanorma", "~> 3.5.54"
-  spec.add_dependency "lutaml", "~> 0.12.0"
+  spec.add_dependency "lutaml", "~> 0.12.20"
   spec.add_dependency "metanorma-document", "~> 0.5.15"
   spec.add_dependency "plurimath", "~> 0.12"
   spec.add_dependency "relaton", "~> 3.1.30", ">= 3.1.52"
