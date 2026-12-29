@@ -8,6 +8,8 @@ module Metanorma
   end
 end
 
+require_relative "flavor_data"
+
 module Metanorma
   module Jcgm::Document
     autoload :Metadata, "metanorma/jcgm/document/metadata"
@@ -16,16 +18,20 @@ module Metanorma
 end
 
 require "metanorma-core"
+require "metanorma-generic"
 require "metanorma/document"
 require "metanorma/jcgm/html"
+require_relative "processor"
 
 Metanorma::Core::Flavors.register(
   Metanorma::Core::Flavor.new(
     name: :jcgm,
     gem: "metanorma-jcgm",
     model_root: Metanorma::Jcgm::Document::Root,
-    processor: defined?(Metanorma::Jcgm::Processor) ? Metanorma::Jcgm::Processor : nil,
+    processor: Metanorma::Jcgm::Processor,
     pubid_module: :"Pubid::Bipm",
+    publisher_abbr: Metanorma::Jcgm::FlavorData.publisher_abbr,
+    doctype_map: Metanorma::Jcgm::FlavorData.doctype_map,
     renderers: { html: Metanorma::Jcgm::Html::Renderer },
   ),
 )

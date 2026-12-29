@@ -1,10 +1,25 @@
 require "metanorma/processor"
+require_relative "flavor_data"
 
 module Metanorma
   module Jcgm
     class Processor < Metanorma::Generic::Processor
       def configuration
         Metanorma::Jcgm.configuration
+      end
+
+      # The flavor's own configuration model (data/jcgm/config.yaml),
+      # carrying the document-attribute overrides.
+      def flavor_data
+        Metanorma::Jcgm::FlavorData.data
+      end
+
+      # Apply the JCGM flavor's configuration to the input header: the
+      # value attributes, file overrides and doctype map from config.yaml.
+      # The flavor owns its data; no taste is consulted.
+      def process_input_adoc_overrides(attrs, options)
+        flavor_data.process_input_adoc_overrides(attrs, options)
+        true
       end
 
       def output_formats
