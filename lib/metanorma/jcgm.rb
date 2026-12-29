@@ -56,12 +56,15 @@ end
 Metanorma::Registry.instance.register(Metanorma::Jcgm::Processor)
 
 # Registry styling: the flavor owns its index theme, registered
-# programmatically with the metanorma-document theme system.
+# programmatically with the metanorma-document theme system. The data
+# directory is the flavor's HTML theme home (theme.yaml + templates +
+# assets), so Theme.load(:jcgm) resolves here.
 begin
   require "metanorma/html"
   Metanorma::Html::Theme.register_themes_dir(
     File.expand_path("jcgm/themes", __dir__),
   )
+  Metanorma::Html::Theme.register_theme_dir(Metanorma::Jcgm::DATA_DIR)
 rescue LoadError
   # metanorma-document unavailable; registry styling inert
 end

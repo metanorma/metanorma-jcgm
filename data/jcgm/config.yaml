@@ -1,0 +1,15 @@
+---
+# The JCGM flavor's own configuration data, read as a metanorma-taste
+# Taste::Base model: the flavor is a direct flavor and registers no taste.
+# The flavor's organization identity (per-language organization_name_long,
+# organization_name_short), doctypes and stages are its metanorma.yml
+# vocabulary; this file carries the document-attribute overrides layered on
+# top. The publisher name is not set here: it follows the document language
+# through the flavor's organization_name_long.
+flavor: jcgm
+owner: Joint Committee for Guides in Metrology
+base-override:
+  filename-attributes:
+    publisher-logo: logo-jcgm.svg
+  value-attributes:
+    publisher_abbr: JCGM
