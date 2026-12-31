@@ -11,7 +11,12 @@ RSpec.describe "JCGM HTML document titles" do
           <title language="en" type="title-main">#{title}</title>
           <language current="true">en</language>
         </bibdata>
-        <sections/>
+        <sections>
+          <clause id="scope">
+            <fmt-title>Scope</fmt-title>
+            <p id="measurement">Measure <em>temperature</em> at #{temperature("1", "K")}.</p>
+          </clause>
+        </sections>
       </metanorma>
     XML
     Metanorma::Core::DocumentHtmlConverter.new(:jcgm)
@@ -81,6 +86,23 @@ RSpec.describe "JCGM HTML document titles" do
   it "keeps a symbolic power attached to the whole base" do
     base = "<mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow>"
     expect_title(formula("<msup>#{base}<mi>n</mi></msup>"), "(a + b)ⁿ")
+  end
+
+  it "groups separate factors under one power, radical or fraction bar" do
+    product = "<mrow><mi>a</mi><mi>b</mi></mrow>"
+    power = formula("<msup>#{product}<mn>2</mn></msup>")
+    indexed = formula("<mmultiscripts>#{product}<mi>i</mi><mn>2</mn></mmultiscripts>")
+    root = formula("<msqrt>#{product}</msqrt>")
+    ratio = formula("<mfrac><mn>1</mn>#{product}</mfrac>")
+    expect_title("#{power}, #{indexed}, #{root}, #{ratio}",
+                 "(ab)², (ab)ᵢ², √(ab), 1/(ab)")
+  end
+
+  it "distinguishes a product in an exponent from a multi-digit number" do
+    product = "<mrow><mn>2</mn><mo>&#x2062;</mo><mn>3</mn></mrow>"
+    multiplied = formula("<msup><mi>x</mi>#{product}</msup>")
+    number = formula("<msup><mi>x</mi><mn>23</mn></msup>")
+    expect_title("#{multiplied}, #{number}", "x^(2 × 3), x²³")
   end
 
   it "preserves powers, fractions and roots in MathML without AsciiMath" do
@@ -169,7 +191,16 @@ RSpec.describe "JCGM HTML document titles" do
     guide = "Guide to the expression of uncertainty in measurement"
 
     expected = "The Provisional Low Temperature Scale from 0.9 mK to 1 K, PLTS-2000"
-    expect(render_html(scale)).to include(%(<h1 class="cover-title">#{expected}</h1>))
-    expect(render_html(guide)).to include(%(<h1 class="cover-title">#{guide}</h1>))
+    scale_html = render_html(scale)
+    guide_html = render_html(guide)
+    expect(scale_html).to include(%(<h1 class="cover-title">#{expected}</h1>))
+    expect(guide_html).to include(%(<h1 class="cover-title">#{guide}</h1>))
+
+    body = %r{<div id="scope">.*?</div>}m
+    expect(guide_html[body]).to include(
+      "<h2>Scope</h2>", "Measure <em>temperature</em>",
+      "<math", "<mn>1</mn>", "<mi>K</mi>",
+    )
+    expect(scale_html[body]).to eq(guide_html[body])
   end
 end

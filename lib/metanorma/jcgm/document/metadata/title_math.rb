@@ -24,6 +24,7 @@ module Metanorma
         LARGE_OPERATORS = %w[∑ ∏ ∐ ∫ ∬ ∭ ∮ ∯ ∰ ⋂ ⋃ lim max min].freeze
         SIGNS = %w[+ − ± ∓].freeze
         INFIX = (SIGNS + %w[≈ = ≠ < > ≤ ≥ × ÷]).freeze
+        INVISIBLE_TIMES = "\u2062"
 
         module_function
 
@@ -41,20 +42,23 @@ module Metanorma
             scripted(*children)
           when Mml::V3::Mmultiscripts then multiscripts(children)
           when Mml::V3::Mfrac then fraction(*children)
-          when Mml::V3::Msqrt then "√#{group(row(children))}"
+          when Mml::V3::Msqrt then "√#{group(node, row(children))}"
           when Mml::V3::Mroot then root(*children)
           when Mml::V3::Mtable then children.map { |row| render(row) }.join("; ")
           when Mml::V3::Mtr, Mml::V3::Mlabeledtr
             children.map { |cell| render(cell) }.join(", ")
           when Mml::V3::Semantics then render(children.first)
-          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Mtd
+          when Mml::V3::Math
+            # Keep invisible times until scripts have been rendered. Between
+            # a measured value and its unit only a space should remain.
+            row(children).tr(INVISIBLE_TIMES, " ")
+          when Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Mtd
             row(children)
           else Plurimath::Math.parse(node.to_xml, :mathml).to_unicodemath
           end
         end
 
         def operator(symbol, preceding)
-          return " " if symbol == "\u2062"
           return "#{symbol} " if LARGE_OPERATORS.include?(symbol)
 
           symbol = "−" if symbol == "-"
@@ -85,7 +89,7 @@ module Metanorma
         def root(radicand, index)
           degree = render(index)
           radical = ROOTS.fetch(degree) { "#{script(degree, :superscript)}√" }
-          radical + group(render(radicand))
+          radical + group(radicand)
         end
 
         def overscript(base, mark)
@@ -101,15 +105,15 @@ module Metanorma
           suffix = scripts([sub, sup])
           return "#{text}#{suffix} " if LARGE_OPERATORS.include?(text)
 
-          group(text) + suffix
+          group(base, text) + suffix
         end
 
         def multiscripts(children)
           base, *pairs = children
           split = pairs.index { |child| child.is_a?(Mml::V3::Mprescripts) }
-          return render(base) + scripts(pairs) unless split
+          return group(base) + scripts(pairs) unless split
 
-          scripts(pairs.drop(split + 1)) + render(base) + scripts(pairs.take(split))
+          scripts(pairs.drop(split + 1)) + group(base) + scripts(pairs.take(split))
         end
 
         def scripts(pairs)
@@ -121,11 +125,13 @@ module Metanorma
         def script(node, position)
           return "" if node.nil? || node.is_a?(Mml::V3::None)
 
-          text = render(node).strip
+          # Make multiplication explicit before removing spaces for Unicode
+          # scripts, otherwise adjacent numeric factors become one number.
+          text = render(node).strip.gsub(INVISIBLE_TIMES, " × ")
           from, to = SCRIPTS.fetch(position)
           unless text.delete(from).strip.empty?
             marker = position == :subscript ? "_" : "^"
-            return marker + group(text)
+            return marker + group(node, text)
           end
 
           text.delete(" ").tr(from, to)
@@ -134,15 +140,31 @@ module Metanorma
         def fraction(top, bottom)
           a = render(top)
           b = render(bottom)
-          return "#{group(a)}/#{group(b)}" unless [a, b].all? { |n| n.match?(/\A\d+\z/) }
+          unless [a, b].all? { |n| n.match?(/\A\d+\z/) }
+            return "#{group(top, a)}/#{group(bottom, b)}"
+          end
 
           FRACTIONS.fetch("#{a}⁄#{b}") do
             script(a, :superscript) + "⁄" + script(b, :subscript)
           end
         end
 
-        def group(text)
-          text.match?(/\A(?:[[:alnum:].]*|\|[^|]+\|)\z/) ? text : "(#{text.strip})"
+        def group(node, text = render(node))
+          return text if text.match?(/\A\|[^|]+\|\z/)
+          return text if text.match?(/\A[[:alnum:].]*\z/) && !compound?(node)
+
+          "(#{text.strip})"
+        end
+
+        # Two adjacent identifiers form a product even if their text looks
+        # like a single identifier. A wrapper around one token is still atomic.
+        def compound?(node)
+          case node
+          when Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Msqrt
+            children = node.each_mixed_content.to_a
+            children.size > 1 || compound?(children.first)
+          else false
+          end
         end
       end
     end
