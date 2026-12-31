@@ -104,7 +104,52 @@ RSpec.describe "JCGM HTML document titles" do
     root = formula("<msqrt><mn>2</mn></msqrt>", "sqrt 2")
 
     expect_title("Values #{power}, #{sub}, #{half}, #{root}",
-                 "Values 10⁻³, k (subscript B), ½, √2")
+                 "Values 10⁻³, k_B, ½, √2")
+  end
+
+  it "keeps the root index and matrix row and column boundaries" do
+    root = formula("<mroot><mn>8</mn><mn>3</mn></mroot>", "root(3)(8)")
+    matrix = formula(<<~XML, "[[1,0],[0,1]]")
+      <mrow><mo>[</mo><mtable>
+        <mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr>
+        <mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr>
+      </mtable><mo>]</mo></mrow>
+    XML
+    expect_title("I #{root} P #{matrix}", "I ∛8 P [1, 0; 0, 1]")
+  end
+
+  it "keeps accents on the symbols they modify" do
+    bar = formula("<mover><mi>x</mi><mo>¯</mo></mover>", "bar x")
+    vector = formula("<mover><mi>v</mi><mo>→</mo></mover>", "vec v")
+    hat = formula("<mover><mi>H</mi><mo>^</mo></mover>", "hat H")
+    expect_title("#{bar}, #{vector}, #{hat}", "x̄, v⃗, Ĥ")
+  end
+
+  it "uses unambiguous notation for scripts without Unicode equivalents" do
+    product = formula("<msub><mi>k</mi><mi>B</mi></msub><mi>T</mi>")
+    frequency = formula(<<~XML)
+      <msub><mrow><mo>|</mo><mi>Δ</mi><mi>ν</mi><mo>|</mo></mrow><mtext>Cs</mtext></msub>
+    XML
+    power = formula("<msup><mi>x</mi><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></msup>")
+    expect_title("#{product}, #{frequency}, #{power}", "k_B T, |Δν|_Cs, x^(N + 1)")
+  end
+
+  it "distinguishes signed temperatures from subtraction" do
+    cold = formula("<mo>−</mo><mn>5</mn><mo>&#x2062;</mo><mi>°C</mi>")
+    equation = formula("<mi>t</mi><mo>=</mo><mo>−</mo><mn>40</mn><mo>−</mo><mi>x</mi>")
+    expect_title("#{cold}, #{equation}", "−5 °C, t = −40 − x")
+  end
+
+  it "separates summation and integration limits from their operands" do
+    sum = formula(<<~XML)
+      <munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover>
+      <msub><mi>x</mi><mi>i</mi></msub>
+    XML
+    integral = formula(<<~XML)
+      <mrow><msubsup><mo>∫</mo><mn>0</mn><mn>1</mn></msubsup><mi>f</mi></mrow>
+      <mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow><mrow><mi>d</mi><mi>x</mi></mrow>
+    XML
+    expect_title("#{sum}, #{integral}", "∑ᵢ₌₁ⁿ xᵢ, ∫₀¹ f(x) dx")
   end
 
   it "displays the formula when AsciiMath is the only representation" do

@@ -15,6 +15,15 @@ module Metanorma
         FRACTIONS = %w[¼ ½ ¾ ⅐ ⅑ ⅒ ⅓ ⅔ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅛ ⅜ ⅝ ⅞].to_h do |glyph|
           [glyph.unicode_normalize(:nfkc), glyph]
         end.freeze
+        ROOTS = { "2" => "√", "3" => "∛", "4" => "∜" }.freeze
+        ACCENTS = {
+          "¯" => "\u0304", "‾" => "\u0305", "→" => "\u20D7",
+          "^" => "\u0302", "ˆ" => "\u0302", "~" => "\u0303",
+          "." => "\u0307", ".." => "\u0308", "¨" => "\u0308",
+        }.freeze
+        LARGE_OPERATORS = %w[∑ ∏ ∐ ∫ ∬ ∭ ∮ ∯ ∰ ⋂ ⋃ lim max min].freeze
+        SIGNS = %w[+ − ± ∓].freeze
+        INFIX = (SIGNS + %w[≈ = ≠ < > ≤ ≥ × ÷]).freeze
 
         module_function
 
@@ -23,37 +32,76 @@ module Metanorma
 
           children = node.each_mixed_content.to_a
           case node
-          when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mtext then children.join
-          when Mml::V3::Mo then operator(children.join)
+          when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mtext, Mml::V3::Mo
+            children.join
           when Mml::V3::Mspace then " "
-          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle then row(children)
-          when Mml::V3::Msup, Mml::V3::Msub, Mml::V3::Msubsup
-            base, sub, sup = children
-            sub, sup = nil, sub if node.is_a?(Mml::V3::Msup)
-            group(render(base)) + scripts([sub, sup])
+          when Mml::V3::Mover then overscript(*children)
+          when Mml::V3::Msup then scripted(children.first, nil, children.last)
+          when Mml::V3::Msub, Mml::V3::Msubsup, Mml::V3::Munder, Mml::V3::Munderover
+            scripted(*children)
           when Mml::V3::Mmultiscripts then multiscripts(children)
           when Mml::V3::Mfrac then fraction(*children)
           when Mml::V3::Msqrt then "√#{group(row(children))}"
+          when Mml::V3::Mroot then root(*children)
+          when Mml::V3::Mtable then children.map { |row| render(row) }.join("; ")
+          when Mml::V3::Mtr, Mml::V3::Mlabeledtr
+            children.map { |cell| render(cell) }.join(", ")
           when Mml::V3::Semantics then render(children.first)
+          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Mtd
+            row(children)
           else Plurimath::Math.parse(node.to_xml, :mathml).to_unicodemath
           end
         end
 
-        def operator(symbol)
+        def operator(symbol, preceding)
           return " " if symbol == "\u2062"
-          return " #{symbol} " if %w[≈ = ≠ < > ≤ ≥ + − - ± ×].include?(symbol)
+          return "#{symbol} " if LARGE_OPERATORS.include?(symbol)
 
-          symbol
+          symbol = "−" if symbol == "-"
+          return symbol unless INFIX.include?(symbol)
+
+          previous = preceding.rstrip
+          if SIGNS.include?(symbol) &&
+              (previous.empty? || previous.end_with?(*INFIX, "(", "[", "{", ",", "/"))
+            return symbol
+          end
+
+          " #{symbol} "
         end
 
         def row(children)
           children.each_with_object(+"") do |child, text|
             part = render(child)
-            # A measured value and its unit need a space, but adjacent
-            # letters in a chemical symbol or formula belong together.
-            text << " " if text.match?(/\d\z/) && part.match?(/\A[[:alpha:]]/)
+            part = operator(part, text) if child.is_a?(Mml::V3::Mo)
+            # Separate a unit, a factor following k_B, or a differential
+            # after f(x), while keeping chemical symbols like H₂O together.
+            if part.match?(/\A[[:alpha:]°]/) && text.match?(/(?:\d|\)|[_^][[:alnum:]]+)\z/)
+              text << " "
+            end
             text << part
           end
+        end
+
+        def root(radicand, index)
+          degree = render(index)
+          radical = ROOTS.fetch(degree) { "#{script(degree, :superscript)}√" }
+          radical + group(render(radicand))
+        end
+
+        def overscript(base, mark)
+          symbol = render(mark)
+          accent = ACCENTS[symbol]
+          return scripted(base, nil, symbol) unless accent
+
+          (render(base) + accent).unicode_normalize(:nfc)
+        end
+
+        def scripted(base, sub, sup = nil)
+          text = render(base)
+          suffix = scripts([sub, sup])
+          return "#{text}#{suffix} " if LARGE_OPERATORS.include?(text)
+
+          group(text) + suffix
         end
 
         def multiscripts(children)
@@ -75,7 +123,10 @@ module Metanorma
 
           text = render(node).strip
           from, to = SCRIPTS.fetch(position)
-          return " (#{position} #{text})" unless text.delete(from).strip.empty?
+          unless text.delete(from).strip.empty?
+            marker = position == :subscript ? "_" : "^"
+            return marker + group(text)
+          end
 
           text.delete(" ").tr(from, to)
         end
@@ -91,7 +142,7 @@ module Metanorma
         end
 
         def group(text)
-          text.match?(/\A[[:alnum:].]*\z/) ? text : "(#{text.strip})"
+          text.match?(/\A(?:[[:alnum:].]*|\|[^|]+\|)\z/) ? text : "(#{text.strip})"
         end
       end
     end
