@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "title_text"
+
 module Metanorma
   module Jcgm::Document
     module Metadata
@@ -17,7 +19,19 @@ module Metanorma
         attribute :content, :string, collection: true
         attribute :value, :string
         attribute :semx_id, :string
-        # BIPM SI MEP part titles embed the recommended frequency.
+        attribute :em, Metanorma::Document::Components::Inline::EmRawElement,
+                  collection: true
+        attribute :strong,
+                  Metanorma::Document::Components::Inline::StrongRawElement,
+                  collection: true
+        attribute :sub, Metanorma::Document::Components::Inline::SubElement,
+                  collection: true
+        attribute :sup, Metanorma::Document::Components::Inline::SupElement,
+                  collection: true
+        attribute :tt, Metanorma::Document::Components::Inline::TtElement,
+                  collection: true
+        attribute :fn, Metanorma::Document::Components::Inline::FnElement,
+                  collection: true
         attribute :stem,
                   "Metanorma::Document::Components::Inline::StemInlineElement",
                   collection: true
@@ -29,6 +43,12 @@ module Metanorma
           map_attribute "format", to: :format
           map_content to: :content
           map_attribute "semx-id", to: :semx_id
+          map_element "em", to: :em
+          map_element "strong", to: :strong
+          map_element "sub", to: :sub
+          map_element "sup", to: :sup
+          map_element "tt", to: :tt
+          map_element "fn", to: :fn
           map_element "stem", to: :stem
         end
 
@@ -42,9 +62,9 @@ module Metanorma
         # Cover and metadata consumers expect one string, including the
         # equations between text runs in presentation XML.
         def value
-          return Array(content).join if Array(stem).empty?
+          return Array(content).join unless element_order&.any?(&:element?)
 
-          Metanorma::Document::PlainText.call(self)
+          TitleText.call(self)
         end
 
         def value=(text)
@@ -58,7 +78,9 @@ module Metanorma
           value_set_for(:value)
           self.content = text.nil? ? [] : [text.to_s]
           self.element_order = nil
-          self.stem = []
+          %i[em strong sub sup tt fn stem].each do |name|
+            public_send("#{name}=", [])
+          end
         end
 
         def write_json_value(model, json)
