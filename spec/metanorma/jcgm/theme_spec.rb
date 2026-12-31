@@ -34,6 +34,28 @@ RSpec.describe "JCGM HTML theme" do
     expect(render_html).to include(css)
   end
 
+  it "keeps the white Published line readable even at the foot of the cover" do
+    html = render_html
+    expect(cover(html)).to match(/class="coverpage-maturity"[^>]*>Published</)
+
+    # At 320px the logo and wrapped title push the line into the last
+    # gradient segment. Check the full range so the viewport height can vary.
+    background = html[/--mn-cover-bg:\s*(linear-gradient\([^;]+\));/, 1]
+    stops = background.scan(/#[0-9a-f]{6}/i)
+    expect(stops).not_to be_empty
+    expect(stops.map { |hex| contrast_with_white(hex) }.min).to be >= 4.5
+  end
+
+  def contrast_with_white(hex)
+    channels = hex.delete_prefix("#").scan(/../).map do |pair|
+      value = pair.hex / 255.0
+      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055)**2.4
+    end
+    red, green, blue = channels
+    luminance = (0.2126 * red) + (0.7152 * green) + (0.0722 * blue)
+    1.05 / (luminance + 0.05)
+  end
+
   def cover(html)
     html[%r{<section class="title-section".*?</section>}m]
   end
@@ -45,6 +67,7 @@ RSpec.describe "JCGM HTML theme" do
           <title language="en" type="main">Evaluation of measurement data</title>
           <docidentifier primary="true" type="JCGM">JCGM 106</docidentifier>
           <language current="true">en</language>
+          <status><stage>in-force</stage></status>
         </bibdata>
         <sections><clause id="scope"><fmt-title>Scope</fmt-title><p id="p1">Text</p></clause></sections>
       </metanorma>

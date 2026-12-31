@@ -8,6 +8,9 @@
 # stays byte-identical, so this home resolving ahead of the engine
 # copy changes nothing at render time.
 extends: iso
+# Wrapped titles on narrow covers put the white publication status near
+# the bottom, where the inherited gradient fades to a light red.
+cover_background: "linear-gradient(175deg, #5a0006 0%, #8a0009 25%, #b3000c 50%, #e3000f 80%, #d62936 100%)"
 publishers:
 - JCGM
 publisher_name: Joint Committee for Guides in Metrology
