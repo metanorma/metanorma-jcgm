@@ -84,6 +84,53 @@ RSpec.describe "JCGM HTML document titles" do
     expect_title("#{squared}, #{applied}", "sin² x, cos θ")
   end
 
+  it "keeps MathML fences around expressions and function arguments" do
+    product = formula("<mn>2</mn><mfenced><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></mfenced>")
+    call = formula("<mi>f</mi><mfenced><mi>x</mi></mfenced>")
+    pair = formula("<mi>f</mi><mfenced><mi>x</mi><mi>y</mi></mfenced>")
+    absolute = formula('<mfenced open="|" close="|"><mi>x</mi></mfenced>')
+    expect_title("#{product}, #{call}, #{pair}, #{absolute}",
+                 "2(a + b), f(x), f(x, y), |x|")
+  end
+
+  it "honors custom and empty fences and repeats the final separator" do
+    list = formula(<<~XML)
+      <mfenced open="[" close="]" separators="; ,">
+        <mi>a</mi><mi>b</mi><mi>c</mi><mi>d</mi>
+      </mfenced>
+    XML
+    bare = formula('<mfenced open="" close="" separators=""><mi>a</mi><mi>b</mi></mfenced>')
+    expect_title("#{list}, #{bare}", "[a; b, c, d], ab")
+  end
+
+  it "retains a fenced base once when applying a power" do
+    base = '<mfenced open="[" close="]"><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow></mfenced>'
+    expect_title(formula("<msup>#{base}<mn>2</mn></msup>"), "[a + b]²")
+  end
+
+  it "keeps the next numeric factor outside the radical" do
+    product = formula("<msqrt><mn>2</mn></msqrt><mn>3</mn>", "sqrt(2) 3")
+    root = formula("<msqrt><mn>23</mn></msqrt>", "sqrt(23)")
+    expect_title("#{product}, #{root}", "√2 3, √23")
+  end
+
+  it "separates powers from units and subsequent factors" do
+    hz = formula("<msup><mn>10</mn><mn>6</mn></msup><mtext>Hz</mtext>")
+    metres = formula(<<~XML)
+      <msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup><mtext>m</mtext>
+    XML
+    product = formula("<mi>m</mi><msup><mi>c</mi><mn>2</mn></msup><mi>t</mi>")
+    expect_title("#{hz}, #{metres}, #{product}", "10⁶ Hz, 10⁻³ m, mc² t")
+  end
+
+  it "separates subscripted factors and fractions from the next term" do
+    index = formula("<msub><mi>x</mi><mi>i</mi></msub><mi>y</mi>")
+    term = formula("<msub><mi>x</mi><mn>2</mn></msub><mi>y</mi>")
+    kelvin = formula("<msub><mi>T</mi><mn>2</mn></msub><mtext>K</mtext>")
+    mass = formula("<mfrac><mn>1</mn><mn>2</mn></mfrac><mtext>kg</mtext>")
+    expect_title("#{index}, #{term}, #{kelvin}, #{mass}", "xᵢ y, x₂ y, T₂ K, ½ kg")
+  end
+
   it "reads isotope mass numbers and chemical symbols from Standoc text runs" do
     hydrogen = formula("<msup><mtext/><mn>1</mn></msup><mtext>H</mtext>", '""^{1} "H"')
     rubidium = formula("<msup><mtext/><mn>87</mn></msup><mtext>Rb</mtext>", '""^87 "Rb"')
@@ -242,6 +289,21 @@ RSpec.describe "JCGM HTML document titles" do
 end
 
 RSpec.describe Metanorma::Jcgm::Document::Metadata::AbstractTitle do
+  it "reads the scalar value from existing title hashes" do
+    title = described_class.from_hash({ "_type" => "title-main", "language" => "en",
+                                        "value" => "Guide" })
+    expect(title.value).to eq("Guide")
+  end
+
+  it "writes the original hash fields for a plain title parsed from bibdata" do
+    bibdata = Metanorma::Jcgm::Document::Metadata::IsoBibliographicItem.from_xml(<<~XML)
+      <bibdata><title type="title-main" language="en">Guide</title></bibdata>
+    XML
+    expect(bibdata.titles.items.first.to_hash).to eq(
+      "_type" => "title-main", "language" => "en", "value" => "Guide",
+    )
+  end
+
   it "reads the scalar value from existing YAML titles" do
     title = described_class.from_yaml("_type: title-main\nlanguage: en\nvalue: Guide\n")
     expect(title.value).to eq("Guide")

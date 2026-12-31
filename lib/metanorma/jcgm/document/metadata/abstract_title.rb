@@ -59,9 +59,9 @@ module Metanorma
                        with: { to: :write_value, from: :read_value }
         end
 
-        # Keep the original YAML fields even though the XML text now lives
-        # in an ordered collection of runs.
-        yaml do
+        # YAML and hashes share the original scalar value field, even
+        # though the XML text now lives in an ordered collection of runs.
+        title_fields = proc do
           map "_type", to: :_type
           map "language", to: :language
           map "format", to: :format
@@ -70,6 +70,8 @@ module Metanorma
           map "semx_id", to: :semx_id
           map "stem", to: :stem
         end
+        yaml(&title_fields)
+        hsh(&title_fields)
 
         # Cover and metadata consumers expect one string, including the
         # equations between text runs in presentation XML.

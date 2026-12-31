@@ -14,6 +14,7 @@ module Metanorma
           subscript: ["0123456789+−=()aehijklmnoprstuvx-",
                       "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ₋"],
         }.freeze
+        SCRIPT_GLYPHS = SCRIPTS.values.map(&:last).join.freeze
         FRACTIONS = %w[¼ ½ ¾ ⅐ ⅑ ⅒ ⅓ ⅔ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅛ ⅜ ⅝ ⅞].to_h do |glyph|
           [glyph.unicode_normalize(:nfkc), glyph]
         end.freeze
@@ -43,6 +44,7 @@ module Metanorma
           when Mml::V3::Msub, Mml::V3::Msubsup, Mml::V3::Munder, Mml::V3::Munderover
             scripted(*children)
           when Mml::V3::Mmultiscripts then multiscripts(children)
+          when Mml::V3::Mfenced then fenced(node, children)
           when Mml::V3::Mfrac then fraction(*children)
           when Mml::V3::Msqrt then "√#{group(node, row(children))}"
           when Mml::V3::Mroot then root(*children)
@@ -92,21 +94,52 @@ module Metanorma
         end
 
         def row(children)
-          after_function = false
+          previous = ""
+          previous_node = nil
           children.each_with_object(+"") do |child, text|
             part = render(child)
             part = operator(part, text) if child.is_a?(Mml::V3::Mo)
-            if after_function
-              text << " " if part.match?(/\A[[:alnum:]]/)
-            elsif part.match?(/\A[[:alpha:]°]/) && text.match?(/(?:\d|\)|[_^][[:alnum:]]+)\z/)
-              # Separate units and factors while keeping H₂O together.
+            next if part.empty?
+
+            if separate?(previous, part) && !joined_symbols?(previous_node, child)
               text << " "
             end
             text << part
-            # MathML can mark function application explicitly with U+2061.
-            after_function = part == "\u2061" ||
-              Plurimath::Mathml::Constants.named_function_word?(part)
+            previous = part
+            previous_node = child
           end
+        end
+
+        def separate?(previous, part)
+          return false if previous.empty? || !part.match?(/\A[[:alnum:]°]/)
+          return true if previous == "\u2061" ||
+            Plurimath::Mathml::Constants.named_function_word?(previous)
+
+          # A standalone mass number precedes its isotope symbol (⁸⁷Rb).
+          return false if previous.match?(/\A[⁰¹²³⁴⁵⁶⁷⁸⁹]+\z/)
+
+          SCRIPT_GLYPHS.include?(previous[-1]) ||
+            previous.match?(/(?:\p{N}|\)|[_^][[:alnum:]]+)\z/)
+        end
+
+        # Standoc writes the element symbols in H₂O as two text runs. An
+        # identifier followed by a unit (T₂ K) still needs a separator.
+        def joined_symbols?(left, right)
+          left.is_a?(Mml::V3::Msub) && right.is_a?(Mml::V3::Mtext) &&
+            left.each_mixed_content.first.is_a?(Mml::V3::Mtext)
+        end
+
+        def fenced(node, children)
+          separators = (node.separators || ",").gsub(/\s/, "")
+          text = (node.open || "(").dup
+          children.each_with_index do |child, index|
+            if index.positive? && !separators.empty?
+              # MathML repeats the last separator for any remaining gaps.
+              text << (separators[index - 1] || separators[-1]) << " "
+            end
+            text << render(child)
+          end
+          text << (node.close || ")")
         end
 
         def root(radicand, index)
@@ -178,6 +211,9 @@ module Metanorma
         end
 
         def group(node, text = render(node))
+          if node.is_a?(Mml::V3::Mfenced) && node.open != "" && node.close != ""
+            return text
+          end
           return text if text.match?(/\A\|[^|]+\|\z/)
           return text if text.match?(/\A[[:alnum:].]*\z/) && !compound?(node)
 
