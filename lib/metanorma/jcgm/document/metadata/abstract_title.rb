@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "title_text"
-
 module Metanorma
   module Jcgm::Document
     module Metadata
@@ -78,7 +76,7 @@ module Metanorma
         def value
           return Array(content).join unless element_order&.any?(&:element?)
 
-          TitleText.call(self)
+          Metanorma::Document::PlainText.call(self)
         end
 
         def value=(text)

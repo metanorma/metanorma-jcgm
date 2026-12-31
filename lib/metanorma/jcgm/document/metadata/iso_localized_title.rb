@@ -37,13 +37,17 @@ module Metanorma
 
         # Compose all parts into a single title string
         def to_s
+          join(&:value)
+        end
+
+        def join
           parts = []
-          parts << title_intro&.value if title_intro
-          parts << title_main&.value if title_main
-          parts << title_full&.value if title_full && !title_main
+          parts << yield(title_intro) if title_intro
+          parts << yield(title_main) if title_main
+          parts << yield(title_full) if title_full && !title_main
           if title_part
-            prefix = title_part_prefix&.value.to_s.strip
-            part_val = title_part.value
+            prefix = title_part_prefix ? yield(title_part_prefix).to_s.strip : ""
+            part_val = yield(title_part)
             if prefix.empty?
               parts << part_val
             else

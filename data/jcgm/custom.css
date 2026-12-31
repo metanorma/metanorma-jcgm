@@ -1,8 +1,4 @@
 @media screen {
-  .cover-title, .header-doc-title {
-    font-family: var(--font-sans), "STIX Two Math", "Cambria Math", "Noto Sans Math";
-  }
-
   [data-theme="sepia"] .title-section .cover-title {
     color: #fff;
   }
