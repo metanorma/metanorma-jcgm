@@ -1,0 +1,5 @@
+@media screen {
+  [data-theme="sepia"] .title-section .cover-title {
+    color: #fff;
+  }
+}
