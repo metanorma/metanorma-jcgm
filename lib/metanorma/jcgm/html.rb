@@ -50,6 +50,19 @@ module Metanorma
 
         private
 
+        # ISO supplies body styles through custom.css or extra_css. A JCGM
+        # override of either would replace the corresponding inherited styles.
+        def build_styles
+          return super unless theme.theme_dir == Metanorma::Jcgm::DATA_DIR
+
+          <<~CSS
+            #{super}
+            @media screen {
+              [data-theme="sepia"] .title-section .cover-title { color: #fff; }
+            }
+          CSS
+        end
+
         def jcgm_cover_furniture(bibdata)
           lang = jcgm_primary_lang(bibdata)
           year = jcgm_docyear(bibdata)

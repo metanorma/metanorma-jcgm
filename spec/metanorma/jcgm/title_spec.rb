@@ -2,6 +2,7 @@
 
 require "metanorma-jcgm"
 require "metanorma/core/document_html_converter"
+require "tmpdir"
 
 RSpec.describe "JCGM HTML document titles" do
   def temperature(number, unit)
@@ -74,6 +75,24 @@ RSpec.describe "JCGM HTML document titles" do
   it "keeps inline text in reading order" do
     html = render_html("The <em>mise</em> en pratique of x<sup>2</sup> and H<sub>2</sub>O")
     expect_title(html, "The mise en pratique of x2 and H2O")
+  end
+
+  it "adds sepia title contrast without replacing inherited ISO body styles" do
+    # The ISO gem supplies custom.css, while the bundled ISO theme uses extra_css.
+    Dir.mktmpdir do |dir|
+      iso = File.join(dir, "iso")
+      Dir.mkdir(iso)
+      headings = ".main-section h2 { font-size: 1.15625em; }"
+      notes = ".main-section .note-block { border: 0; }"
+      File.write(File.join(iso, "theme.yaml"), { "extra_css" => headings }.to_yaml)
+      File.write(File.join(iso, "custom.css"), notes)
+      theme = Metanorma::Html::Theme
+      allow(theme).to receive(:single_theme_dirs).and_return([iso, *theme.single_theme_dirs])
+
+      html = render_html("Guide")
+      expect(theme.load(:jcgm).theme_css_path).to eq(File.join(iso, "custom.css"))
+      expect(html).to include(headings, notes, '[data-theme="sepia"] .title-section .cover-title')
+    end
   end
 
   it "preserves the plain JCGM guide title and leaves the page body unchanged" do
