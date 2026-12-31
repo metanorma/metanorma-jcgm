@@ -36,7 +36,7 @@ module Metanorma
             math = [Mml::V3::Math.from_xml(xml)]
           end
           normalize_math_text(math.map { |node| TitleMath.render(node) }.join(" "))
-        rescue Plurimath::Error
+        rescue TitleMath::InvalidOperands, Plurimath::Error
           super
         end
       end

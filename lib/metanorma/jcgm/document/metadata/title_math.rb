@@ -6,6 +6,8 @@ module Metanorma
       # Plain-text titles cannot carry markup. Read the MathML operands in
       # order, before a linear syntax adds quoting, grouping and font commands.
       module TitleMath
+        class InvalidOperands < StandardError; end
+
         SCRIPTS = {
           superscript: ["0123456789+−=()abcdefghijklmnoprstuvwxyz-",
                         "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ⁻"],
@@ -31,7 +33,7 @@ module Metanorma
         def render(node)
           return node if node.is_a?(String)
 
-          children = node.each_mixed_content.to_a
+          children = operands(node)
           case node
           when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mtext, Mml::V3::Mo
             children.join
@@ -58,6 +60,22 @@ module Metanorma
           end
         end
 
+        # An incomplete AsciiMath expression can still produce a MathML
+        # element. Let the stem fall back to its source before interpreting it.
+        def operands(node)
+          children = node.each_mixed_content.to_a
+          case node
+          when Mml::V3::Mfrac, Mml::V3::Mroot, Mml::V3::Mover, Mml::V3::Munder,
+               Mml::V3::Msup, Mml::V3::Msub
+            raise InvalidOperands unless children.size == 2
+          when Mml::V3::Msubsup, Mml::V3::Munderover
+            raise InvalidOperands unless children.size == 3
+          when Mml::V3::Msqrt, Mml::V3::Mmultiscripts, Mml::V3::Semantics
+            raise InvalidOperands if children.empty?
+          end
+          children
+        end
+
         def operator(symbol, preceding)
           return "#{symbol} " if LARGE_OPERATORS.include?(symbol)
 
@@ -74,15 +92,20 @@ module Metanorma
         end
 
         def row(children)
+          after_function = false
           children.each_with_object(+"") do |child, text|
             part = render(child)
             part = operator(part, text) if child.is_a?(Mml::V3::Mo)
-            # Separate a unit, a factor following k_B, or a differential
-            # after f(x), while keeping chemical symbols like H₂O together.
-            if part.match?(/\A[[:alpha:]°]/) && text.match?(/(?:\d|\)|[_^][[:alnum:]]+)\z/)
+            if after_function
+              text << " " if part.match?(/\A[[:alnum:]]/)
+            elsif part.match?(/\A[[:alpha:]°]/) && text.match?(/(?:\d|\)|[_^][[:alnum:]]+)\z/)
+              # Separate units and factors while keeping H₂O together.
               text << " "
             end
             text << part
+            # MathML can mark function application explicitly with U+2061.
+            after_function = part == "\u2061" ||
+              Plurimath::Mathml::Constants.named_function_word?(part)
           end
         end
 
@@ -103,7 +126,10 @@ module Metanorma
         def scripted(base, sub, sup = nil)
           text = render(base)
           suffix = scripts([sub, sup])
-          return "#{text}#{suffix} " if LARGE_OPERATORS.include?(text)
+          if LARGE_OPERATORS.include?(text) ||
+              Plurimath::Mathml::Constants.named_function_word?(text)
+            return "#{text}#{suffix} "
+          end
 
           group(base, text) + suffix
         end
@@ -128,6 +154,8 @@ module Metanorma
           # Make multiplication explicit before removing spaces for Unicode
           # scripts, otherwise adjacent numeric factors become one number.
           text = render(node).strip.gsub(INVISIBLE_TIMES, " × ")
+          return "°" if position == :superscript && %w[∘ °].include?(text)
+
           from, to = SCRIPTS.fetch(position)
           unless text.delete(from).strip.empty?
             marker = position == :subscript ? "_" : "^"

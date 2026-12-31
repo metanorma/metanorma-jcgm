@@ -48,6 +48,42 @@ RSpec.describe "JCGM HTML document titles" do
     )
   end
 
+  {
+    "root(3)" => "<mroot><mn>3</mn></mroot>",
+    "frac" => "<mfrac/>",
+    "bar" => "<mover/>",
+    "x^" => "<msup><mi>x</mi></msup>",
+  }.each do |source, math|
+    it "keeps the source of an incomplete #{source} without losing the page" do
+      expect_title("A #{formula(math, source)} B", "A #{source} B")
+    end
+  end
+
+  it "renders the surrounding title when incomplete math has no source" do
+    expect_title("A #{formula('<mover/>')} B", "A B")
+  end
+
+  it "displays the AsciiMath degree superscript as a degree sign" do
+    degrees = formula("<msup><mn>20</mn><mi>∘</mi></msup><mi>C</mi>", "20^@C")
+    expect_title("A #{degrees} B", "A 20°C B")
+  end
+
+  it "separates named functions from bare arguments and keeps parentheses" do
+    sine = formula("<mrow><mi>sin</mi><mi>x</mi></mrow>", "sin x")
+    cosine = formula("<mrow><mi>cos</mi><mi>θ</mi></mrow>", "cos theta")
+    log = formula("<mi>ln</mi><mn>10</mn>", "ln 10")
+    call = formula("<mi>sin</mi><mrow><mo>(</mo><mi>x</mi><mo>)</mo></mrow>")
+    expect_title("#{sine}, #{cosine}, #{log}, #{call}", "sin x, cos θ, ln 10, sin(x)")
+  end
+
+  it "separates a powered function and an explicit function application" do
+    squared = formula(<<~XML, "sin^2 x")
+      <msup><mrow><mo rspace="0.2778em"/><mi>sin</mi></mrow><mn>2</mn></msup><mi>x</mi>
+    XML
+    applied = formula("<mi>cos</mi><mo>&#x2061;</mo><mi>θ</mi>")
+    expect_title("#{squared}, #{applied}", "sin² x, cos θ")
+  end
+
   it "reads isotope mass numbers and chemical symbols from Standoc text runs" do
     hydrogen = formula("<msup><mtext/><mn>1</mn></msup><mtext>H</mtext>", '""^{1} "H"')
     rubidium = formula("<msup><mtext/><mn>87</mn></msup><mtext>Rb</mtext>", '""^87 "Rb"')
@@ -202,5 +238,26 @@ RSpec.describe "JCGM HTML document titles" do
       "<math", "<mn>1</mn>", "<mi>K</mi>",
     )
     expect(scale_html[body]).to eq(guide_html[body])
+  end
+end
+
+RSpec.describe Metanorma::Jcgm::Document::Metadata::AbstractTitle do
+  it "reads the scalar value from existing YAML titles" do
+    title = described_class.from_yaml("_type: title-main\nlanguage: en\nvalue: Guide\n")
+    expect(title.value).to eq("Guide")
+  end
+
+  it "writes the original YAML fields for a plain title parsed from bibdata" do
+    bibdata = Metanorma::Jcgm::Document::Metadata::IsoBibliographicItem.from_xml(<<~XML)
+      <bibdata>
+        <title type="title-main" language="en" format="text/plain" semx-id="t1">Guide &amp; more</title>
+      </bibdata>
+    XML
+    title = bibdata.titles.items.first
+    expect(YAML.safe_load(title.to_yaml)).to eq(
+      "_type" => "title-main", "language" => "en", "format" => "text/plain",
+      "value" => "Guide & more", "semx_id" => "t1",
+    )
+    expect(described_class.from_yaml(title.to_yaml).value).to eq("Guide & more")
   end
 end

@@ -56,7 +56,19 @@ module Metanorma
           map "_type", to: :_type
           map "language", to: :language
           map "value", to: :value,
-                       with: { to: :write_json_value, from: :read_json_value }
+                       with: { to: :write_value, from: :read_value }
+        end
+
+        # Keep the original YAML fields even though the XML text now lives
+        # in an ordered collection of runs.
+        yaml do
+          map "_type", to: :_type
+          map "language", to: :language
+          map "format", to: :format
+          map "value", to: :value,
+                       with: { to: :write_value, from: :read_value }
+          map "semx_id", to: :semx_id
+          map "stem", to: :stem
         end
 
         # Cover and metadata consumers expect one string, including the
@@ -83,12 +95,12 @@ module Metanorma
           end
         end
 
-        def write_json_value(model, json)
+        def write_value(model, output)
           text = model.value
-          json["value"] = text unless text.empty? && Array(model.content).empty?
+          output["value"] = text unless text.empty? && Array(model.content).empty?
         end
 
-        def read_json_value(model, text)
+        def read_value(model, text)
           model.value = text.to_s
         end
       end
