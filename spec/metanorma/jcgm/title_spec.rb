@@ -43,6 +43,46 @@ RSpec.describe "JCGM HTML document titles" do
     )
   end
 
+  it "reads isotope mass numbers and chemical symbols from Standoc text runs" do
+    hydrogen = formula("<msup><mtext/><mn>1</mn></msup><mtext>H</mtext>", '""^{1} "H"')
+    rubidium = formula("<msup><mtext/><mn>87</mn></msup><mtext>Rb</mtext>", '""^87 "Rb"')
+    carbon = formula("<msub><mtext>CO</mtext><mn>2</mn></msub>", '"CO"_2')
+    water = formula("<msub><mtext>H</mtext><mn>2</mn></msub><mtext>O</mtext>", '"H"_2 "O"')
+    relative = formula("<msub><mi>u</mi><mtext>rel</mtext></msub>", 'u_("rel")')
+
+    expect_title("#{hydrogen}, #{rubidium}, #{carbon}, #{water}, #{relative}",
+                 "¹H, ⁸⁷Rb, CO₂, H₂O, uᵣₑₗ")
+  end
+
+  it "displays upright units on an identifier or its enclosing style" do
+    kelvin = formula('<mn>0.9</mn><mo>&#x2062;</mo><mi mathvariant="normal">mK</mi>')
+    hertz = formula('<mn>1121</mn><mstyle mathvariant="normal"><mi>THz</mi></mstyle>')
+
+    expect_title("T #{kelvin}; f #{hertz}", "T 0.9 mK; f 1121 THz")
+  end
+
+  it "displays symbolic scripts, fractions and upright letter groups" do
+    power = formula("<msup><mi>x</mi><mi>n</mi></msup>")
+    index = formula("<msub><mi>x</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub>")
+    ratio = formula("<mfrac><mi>a</mi><mi>b</mi></mfrac>")
+    ten = formula("<msup><mn>10</mn><mi>n</mi></msup>", "10^n")
+    rb = formula('<mrow mathvariant="normal"><mrow><mi>R</mi><mi>b</mi></mrow></mrow>', "rm(Rb)")
+
+    expect_title("#{power}, #{index}, #{ratio}, #{ten}, #{rb}",
+                 "xⁿ, xᵢ₊₁, a/b, 10ⁿ, Rb")
+  end
+
+  it "keeps an isotope prescript ahead of the symbol with no empty subscript" do
+    isotope = formula("<mmultiscripts><mi>H</mi><mprescripts/><none/>" \
+                      "<mn>1</mn></mmultiscripts>")
+    expect_title("Hydrogen #{isotope} Atom", "Hydrogen ¹H Atom")
+  end
+
+  it "keeps a symbolic power attached to the whole base" do
+    base = "<mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow>"
+    expect_title(formula("<msup>#{base}<mi>n</mi></msup>"), "(a + b)ⁿ")
+  end
+
   it "preserves powers, fractions and roots in MathML without AsciiMath" do
     power = formula("<msup><mn>10</mn><mrow><mo>-</mo><mn>3</mn></mrow></msup>")
     half = formula("<mfrac><mn>1</mn><mn>2</mn></mfrac>")
