@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "plurimath"
+
 module Metanorma
   module Jcgm::Document
     module Metadata
@@ -79,8 +81,7 @@ module Metanorma
           Metanorma::Document::PlainText.call(for_display)
         end
 
-        # Supply display text for linear symbols on a copy. For structured
-        # expressions, let the shared extractor keep the source notation.
+        # Prepare plain text on a copy so XML retains the original formulas.
         def for_display
           return self unless Array(stem).any? { |item| item.math&.any? }
 
@@ -133,13 +134,22 @@ module Metanorma
           case node
           when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mo, Mml::V3::Mtext
             true
-          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Msub
+          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle
             math_children(node).all? { |child| linear_math?(child) }
+          when Mml::V3::Msub
+            simple_subscript?(node)
           when Mml::V3::Msup
             leading_superscript?(node)
-          else
-            false
           end
+        end
+
+        # A single index like the r in M_r can follow its symbol directly.
+        # A compound index needs the grouping in x_(i+1).
+        def simple_subscript?(node)
+          base, index = math_children(node)
+          return false unless index.is_a?(Mml::V3::Mi) || index.is_a?(Mml::V3::Mn)
+
+          linear_math?(base)
         end
 
         def leading_superscript?(node)
@@ -151,10 +161,26 @@ module Metanorma
         def display_stem(item)
           expressions = Array(item.math)
           return item if expressions.empty?
-          return item unless expressions.all? { |math| linear_math?(math) }
 
-          text = linear_math_text(expressions)
+          text = if expressions.all? { |math| linear_math?(math) }
+                   linear_math_text(expressions)
+                 else
+                   structured_math_text(item)
+                 end
           text.empty? ? item : item.class.new(text: [text])
+        end
+
+        # Leave a populated source for the shared extractor. With MathML
+        # alone, use Plurimath to retain operators encoded by layout.
+        def structured_math_text(item)
+          source = Metanorma::Document::PlainText.call(item.asciimath)
+          return "" unless source.empty?
+
+          item.math.map do |math|
+            Plurimath::Math.parse(math, :mathml).to_unicodemath
+          end.join(" ")
+        rescue Plurimath::Error
+          ""
         end
 
         def linear_math_text(expressions)

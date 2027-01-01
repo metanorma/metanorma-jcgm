@@ -5,9 +5,10 @@ require "metanorma/core/document_html_converter"
 require "tmpdir"
 
 RSpec.describe Metanorma::Jcgm::Document::Metadata::AbstractTitle do
-  def formula(math, source)
+  def formula(math, source = nil)
+    alternative = "<asciimath>#{source}</asciimath>" if source
     '<stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML">' \
-      "#{math}</math><asciimath>#{source}</asciimath></stem>"
+      "#{math}</math>#{alternative}</stem>"
   end
 
   def temperature(number, unit)
@@ -65,6 +66,24 @@ RSpec.describe Metanorma::Jcgm::Document::Metadata::AbstractTitle do
     ratio = formula("<mfrac><mn>1</mn><mn>273.16</mn></mfrac>", "1/273.16")
     expect_title(render_html("Defined as #{ratio} of it"),
                  "Defined as 1/273.16 of it")
+  end
+
+  it "keeps the fraction bar when only MathML is available" do
+    ratio = formula("<mfrac><mn>1</mn><mn>273.16</mn></mfrac>")
+    expect_title(render_html("Defined as #{ratio} of it"),
+                 "Defined as (1)/(273.16) of it")
+  end
+
+  it "keeps the source grouping of a compound subscript" do
+    index = "<mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow>"
+    term = formula("<msub><mi>x</mi>#{index}</msub>", "x_(i+1)")
+    expect_title(render_html("Term #{term}"), "Term x_(i+1)")
+  end
+
+  it "groups a compound subscript when only MathML is available" do
+    index = "<mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow>"
+    term = formula("<msub><mi>x</mi>#{index}</msub>")
+    expect_title(render_html("Term #{term}"), "Term x_(i + 1)")
   end
 
   it "keeps a negative exponent attached to its base" do
