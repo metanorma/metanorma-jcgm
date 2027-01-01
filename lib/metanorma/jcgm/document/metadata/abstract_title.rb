@@ -99,15 +99,14 @@ module Metanorma
 
           value_set_for(:value)
           self.content = text.nil? ? [] : [text.to_s]
-          self.element_order = nil
-          %i[em strong sub sup tt fn stem].each do |name|
-            public_send("#{name}=", [])
-          end
+          clear_inline_content
         end
 
         def write_value(model, output)
           text = model.value
-          output["value"] = text unless text.empty? && Array(model.content).empty?
+          return if text.empty? && Array(model.content).empty?
+
+          output["value"] = text
         end
 
         def read_value(model, text)
@@ -116,23 +115,37 @@ module Metanorma
 
         private
 
+        def clear_inline_content
+          self.element_order = nil
+          %i[em strong sub sup tt fn stem].each do |name|
+            public_send("#{name}=", [])
+          end
+        end
+
+        def math_children(node)
+          Metanorma::Html::Renderers::ElementOrderTraversal.children(node)
+        end
+
         # Reading tokens in order loses operators expressed only by layout,
         # such as the bar in a fraction. An isotope's leading superscript
         # has an empty base, unlike a power.
         def linear_math?(node)
-          traversal = Metanorma::Html::Renderers::ElementOrderTraversal
           case node
           when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mo, Mml::V3::Mtext
             true
           when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Msub
-            traversal.children(node).all? { |child| linear_math?(child) }
+            math_children(node).all? { |child| linear_math?(child) }
           when Mml::V3::Msup
-            base, exponent = traversal.children(node)
-            Metanorma::Document::PlainText.call(base).empty? &&
-              linear_math?(exponent)
+            leading_superscript?(node)
           else
             false
           end
+        end
+
+        def leading_superscript?(node)
+          base, exponent = math_children(node)
+          Metanorma::Document::PlainText.call(base).empty? &&
+            linear_math?(exponent)
         end
 
         def display_stem(item)
@@ -140,6 +153,11 @@ module Metanorma
           return item if expressions.empty?
           return item unless expressions.all? { |math| linear_math?(math) }
 
+          text = linear_math_text(expressions)
+          text.empty? ? item : item.class.new(text: [text])
+        end
+
+        def linear_math_text(expressions)
           extractor = Metanorma::Document::PlainText::EXTRACTOR
           text = expressions.map do |math|
             extractor.extract_plain_text(math)
@@ -147,8 +165,7 @@ module Metanorma
           # Ignore pretty-print indentation and retain the invisible times
           # between a quantity and its unit as a space.
           text = text.gsub(/\s*\n\s*/, "").tr("\u2062", " ")
-          text = extractor.normalize_math_text(text)
-          text.empty? ? item : item.class.new(text: [text])
+          extractor.normalize_math_text(text)
         end
       end
     end

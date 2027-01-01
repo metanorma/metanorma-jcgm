@@ -3,9 +3,7 @@
 module Metanorma
   module Jcgm::Document
     module Metadata
-      # Title of ISO/IEC document for a single language.
-      # Groups all title parts (title_intro, title_main, title_part, etc.) for one language.
-      # This is the GroupClass used by TitleCollection's consolidation mapping.
+      # Groups the parts of a document title for one language.
       class IsoLocalizedTitle < Lutaml::Model::Serializable
         # Language code (en, fr, ru, etc.)
         attribute :language, :string
@@ -40,24 +38,24 @@ module Metanorma
           join(&:value)
         end
 
-        def join
+        def join(&)
           parts = [title_intro, title_main || title_full].compact.map do |part|
             yield(part.for_display)
           end
-          if title_part
-            prefix = title_part_prefix && yield(title_part_prefix.for_display)
-            prefix = prefix.to_s.strip
-            part_val = yield(title_part.for_display)
-            if prefix.empty?
-              parts << part_val
-            else
-              sep = prefix.end_with?(":") ? " " : ": "
-              parts << "#{prefix}#{sep}#{part_val}"
-            end
-          end
-          return parts.join(" — ") unless parts.empty?
+          parts << prefixed_part(&) if title_part
+          parts.empty? ? content.to_s : parts.join(" — ")
+        end
 
-          content.to_s
+        private
+
+        def prefixed_part
+          prefix = title_part_prefix && yield(title_part_prefix.for_display)
+          prefix = prefix.to_s.strip
+          part = yield(title_part.for_display)
+          return part if prefix.empty?
+
+          separator = prefix.end_with?(":") ? " " : ": "
+          "#{prefix}#{separator}#{part}"
         end
       end
     end
