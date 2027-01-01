@@ -79,8 +79,8 @@ module Metanorma
           Metanorma::Document::PlainText.call(for_display)
         end
 
-        # Both PlainText and the HTML title join prefer AsciiMath source.
-        # Give them the displayed text on a copy, keeping the XML intact.
+        # Supply display text for linear symbols on a copy. For structured
+        # expressions, let the shared extractor keep the source notation.
         def for_display
           return self unless Array(stem).any? { |item| item.math&.any? }
 
@@ -116,9 +116,32 @@ module Metanorma
 
         private
 
+        # Reading tokens in order loses operators expressed only by layout,
+        # such as the bar in a fraction. An isotope's leading superscript
+        # has an empty base, unlike a power.
+        def linear_math?(node)
+          traversal = Metanorma::Html::Renderers::ElementOrderTraversal
+          case node
+          when Mml::V3::Mi, Mml::V3::Mn, Mml::V3::Mo, Mml::V3::Mtext
+            true
+          when Mml::V3::Math, Mml::V3::Mrow, Mml::V3::Mstyle, Mml::V3::Msub
+            traversal.children(node).all? { |child| linear_math?(child) }
+          when Mml::V3::Msup
+            base, exponent = traversal.children(node)
+            Metanorma::Document::PlainText.call(base).empty? &&
+              linear_math?(exponent)
+          else
+            false
+          end
+        end
+
         def display_stem(item)
+          expressions = Array(item.math)
+          return item if expressions.empty?
+          return item unless expressions.all? { |math| linear_math?(math) }
+
           extractor = Metanorma::Document::PlainText::EXTRACTOR
-          text = Array(item.math).map do |math|
+          text = expressions.map do |math|
             extractor.extract_plain_text(math)
           end.join(" ")
           # Ignore pretty-print indentation and retain the invisible times

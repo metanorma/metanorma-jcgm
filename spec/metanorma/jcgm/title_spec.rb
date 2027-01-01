@@ -55,6 +55,24 @@ RSpec.describe "JCGM HTML document titles" do
                  header: "The Provisional Low Temperature Scale from 0.9 mK to 1 K,...")
   end
 
+  it "keeps the fraction bar between numeric operands" do
+    ratio = formula("<mfrac><mn>1</mn><mn>273.16</mn></mfrac>", "1/273.16")
+    expect_title(render_html("Defined as #{ratio} of it"), "Defined as 1/273.16 of it")
+  end
+
+  it "keeps a negative exponent attached to its base" do
+    power = formula("<msup><mn>10</mn><mrow><mo>−</mo><mn>9</mn></mrow></msup>",
+                    "10^(-9)")
+    expect_title(render_html("Defined as #{power} of it"), "Defined as 10^(-9) of it")
+  end
+
+  it "keeps a nested root without exposing the other formula's source" do
+    symbol = formula("<msub><mi>M</mi><mi>r</mi></msub>", "ii(M)_r")
+    root = formula("<mstyle><mrow><msqrt><mn>2</mn></msqrt></mrow></mstyle>", "sqrt(2)")
+    html = render_html("Multiply #{symbol} by #{root}")
+    expect_title(html, "Multiply Mr by sqrt(2)")
+  end
+
   it "reads the two WPN-238 symbols from indented MathML in order" do
     symbols = [%w[M r], %w[B j]].map do |base, index|
       formula(<<~XML, "ii(#{base})_#{index}")
