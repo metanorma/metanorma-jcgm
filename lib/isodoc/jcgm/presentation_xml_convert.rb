@@ -154,12 +154,13 @@ module IsoDoc
       end
 
       def jcgm_eref(docxml, xpath)
-        references = docxml.xpath(ns(xpath))
-        references.each { |x| extract_brackets(x) }
-        references.each { |x| join_reference_brackets(x.parent) }
+        docxml.xpath(ns(xpath)).each { |x| extract_brackets(x) }
+        docxml.xpath(ns(xpath)).each do |x| # rubocop: disable Style/CombinableLoops
+          join_reference_brackets(x.parent)
+        end
       end
 
-      # Keep the document tree intact for the later link and identifier passes.
+      # The separator between two references may span several text nodes.
       def join_reference_brackets(wrapper)
         separator = []
         sibling = wrapper.next
