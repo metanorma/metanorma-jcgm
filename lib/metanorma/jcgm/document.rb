@@ -10,6 +10,7 @@ end
 
 module Metanorma
   module Jcgm::Document
+    autoload :Builder, "metanorma/jcgm/document/builder"
     autoload :Metadata, "metanorma/jcgm/document/metadata"
     autoload :Root, "metanorma/jcgm/document/root"
   end
