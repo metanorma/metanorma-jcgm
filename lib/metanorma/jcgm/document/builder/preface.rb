@@ -188,19 +188,25 @@ module Metanorma
           end
 
           # The terms section: its subclauses are term entries; other blocks
-          # stay in the section around them. JCGM disables the legacy terms
-          # boilerplate cleanup, so no boilerplate paragraph is inserted.
-          def add_terms_section(parent, node, path)
-            append(parent, "terms", build_terms_section(node, path))
+          # stay in the section around them. A terms section opens with the
+          # legacy terms boilerplate paragraph unless a nested terms section
+          # under a terms clause supplies its own.
+          def add_terms_section(parent, node, path, boilerplate: true)
+            append(parent, "terms",
+                   build_terms_section(node, path, boilerplate: boilerplate))
           end
 
-          def build_terms_section(node, path)
+          def build_terms_section(node, path, boilerplate: false)
             terms = S::TermsSection.new(id: "_#{Metanorma::Utils.random_uuid}")
             authored = attribute_value(node, "obligation").to_s
             terms.obligation = authored.empty? ? "normative" : authored
             anchor = authored_anchor(node)
             terms.anchor = anchor if anchor
             terms.title = section_title(node)
+            terms_present = Array(node.children).any? do |child|
+              !comment?(child) && subsection_node?(child)
+            end
+            append_terms_boilerplate(terms, terms_present, path) if boilerplate
             Array(node.children).each_with_index do |child, index|
               next if comment?(child)
 

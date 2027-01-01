@@ -159,16 +159,29 @@ module Metanorma
       end
 
       def jcgm_eref(docxml, xpath)
-        docxml.xpath(ns(xpath)).each { |x| extract_brackets(x) }
-        # merge adjacent text nodes
-        docxml.root = docxml.context.parse(docxml.root.to_xml).root
-        docxml.xpath(ns(xpath)).each do |x| # rubocop: disable Style/CombinableLoops
-          if x.parent.next&.text? && /^\],\s+\[$/.match?(x.parent.next.text) &&
-              %w(eref origin fmt-eref
-                 fmt-origin).include?(x.parent.next.next&.name)
-            x.parent.next.replace(", ")
-          end
+        references = docxml.xpath(ns(xpath))
+        references.each { |x| extract_brackets(x) }
+        references.each { |x| join_reference_brackets(x.parent) }
+      end
+
+      # Keep the document tree intact for the later link and identifier passes.
+      def join_reference_brackets(wrapper)
+        separator = reference_separator(wrapper) or return
+        return unless /\A\],\s+\[\z/.match?(separator.map(&:text).join)
+
+        separator.each(&:remove)
+        wrapper.next = ", "
+      end
+
+      # The separator between two references may span several text nodes.
+      def reference_separator(wrapper)
+        separator = []
+        sibling = wrapper.next
+        while sibling&.text?
+          separator << sibling
+          sibling = sibling.next
         end
+        separator if %w(eref origin fmt-eref fmt-origin).include?(sibling&.name)
       end
 
       def extract_brackets(node)

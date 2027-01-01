@@ -270,13 +270,13 @@ module Metanorma
           def dates
             list = DATETYPES.filter_map do |type|
               value = attr("#{type}-date")
-              B::Date.new(type: type, at: value) if value && !value.empty?
+              date_model(type, value) if value && !value.empty?
             end
             @node.attributes.each_key do |name|
               next unless name == "date" || /\Adate_\d+\z/.match?(name)
 
               type, value = attr(name).to_s.split(/ /, 2)
-              list << B::Date.new(type: type, at: value) if type
+              list << date_model(type, value) if type
             end
             if @node.attr?("revdate")
               # Preserve the authored revised date verbatim: the Relaton date
@@ -287,6 +287,19 @@ module Metanorma
               list << B::Date.new(type: "updated", at: at)
             end
             list
+          end
+
+          # Authored dates may be free-form (e.g. a placeholder such as "D");
+          # the Relaton cast drops values it cannot parse, so preserve those
+          # verbatim as the revised date branch does.
+          def date_model(type, value)
+            date = B::Date.new(type: type, at: value)
+            return date unless date.at.nil?
+
+            B::Date.new(
+              type: type,
+              at: ::Relaton::Bib::StringDate::Value.new(value.to_s),
+            )
           end
 
           # ---- contributors ----
@@ -423,9 +436,9 @@ module Metanorma
 
               bibitem = B::ItemData.new
               unless date.to_s.empty?
-                bibitem.date = [B::Date.new(
-                  type: edition.to_s.empty? ? "circulated" : "published",
-                  at: date.to_s,
+                bibitem.date = [date_model(
+                  edition.to_s.empty? ? "circulated" : "published",
+                  date.to_s,
                 )]
               end
               bibitem.edition = edition.to_s unless edition.to_s.empty?
@@ -435,6 +448,25 @@ module Metanorma
               list << B::Relation.new(type: "supersedes", bibitem: bibitem)
               i += 1
               suffix = "_#{i}"
+            end
+            list.concat(supersession_relations)
+            list
+          end
+
+          # The legacy `:supersedes:` and `:superseded-by:` attributes name
+          # related documents; each becomes a relation carrying a placeholder
+          # title and the document identifier.
+          def supersession_relations
+            list = []
+            { "supersedes" => "supersedes",
+              "superseded-by" => "supersededBy" }.each do |name, type|
+              csv_split(attr(name)).each do |identifier|
+                bibitem = B::ItemData.new(
+                  title: [B::Title.new(content: "--")],
+                  docidentifier: [B::Docidentifier.new(content: identifier)],
+                )
+                list << B::Relation.new(type: type, bibitem: bibitem)
+              end
             end
             list
           end
@@ -451,33 +483,31 @@ module Metanorma
           end
 
           def committee_contributors
-            type = committee_type
-            return [] unless type
+            types = committee_types
+            return [] unless committee_number_or_name?(types.first)
 
-            agency = attr("#{type}-agency") || default_publisher_name
-            subdivision = committee_subdivision(type)
-            return [] unless subdivision
+            agency = attr("#{types.first}-agency") || default_publisher_name
+            subdivisions = types.filter_map { |type| committee_subdivision(type) }
+            return [] if subdivisions.empty?
 
+            add_full_committee_identifier(subdivisions)
             organization = B::Organization.new(
               name: [B::TypedLocalizedString.new(content: agency)],
-              subdivision: [subdivision],
+              subdivision: subdivisions,
             )
             [contributor("author", description: "committee",
                                   organization: organization)]
           end
 
-          # The first committee group the document states.
-          def committee_type
+          def committee_types
             types = Array(configuration.committee_types)
-            types = %w(committee) if types.empty?
-            types.find do |type|
-              committee_number_or_name?(type)
-            end
+            types.empty? ? %w(committee) : types
           end
 
           def committee_number_or_name?(type)
             [attr("#{type}-number"), attr(type),
-             attr("#{type}-en"), attr("#{type}-fr")].any? do |value|
+             attr("#{type}-en"), attr("#{type}-fr"),
+             attr("#{type}-acronym")].any? do |value|
               !value.nil?
             end
           end
@@ -488,16 +518,17 @@ module Metanorma
             names << typed_name(attr("#{type}-en"), "en")
             names << typed_name(attr("#{type}-fr"), "fr")
             names.compact!
-            identifiers = committee_identifiers(type)
-            subdivision = B::Subdivision.new(
-              type: type.sub(/\Aapproval-/, "").tr("-", " ").capitalize,
-              subtype: attr("#{type}-type"),
-              name: names,
-              identifier: identifiers,
-            )
-            return nil if names.empty? && identifiers.empty?
+            identifier = committee_identifier(type)
+            return nil if names.empty? && identifier.nil?
 
-            subdivision
+            B::Subdivision.new(
+              type: type.sub(/\Aapproval-/, "").tr("-", " ").capitalize,
+              subtype: nonempty_attribute("#{type}-type"),
+              name: names,
+              identifier: [identifier && B::OrganizationType::Identifier.new(
+                content: identifier,
+              )].compact,
+            )
           end
 
           def typed_name(value, lang = nil)
@@ -506,18 +537,40 @@ module Metanorma
             B::TypedLocalizedString.new(content: value, language: lang)
           end
 
-          def committee_identifiers(type)
-            list = []
-            ident = attr("#{type}-acronym")
-            list << B::OrganizationType::Identifier.new(content: ident) if ident
-            ids = list.map(&:content).compact
-            return list if ids.empty?
+          # The acronym names the group when supplied; otherwise the group
+          # type letter and number compose its identifier (e.g. "C 3").
+          def committee_identifier(type)
+            acronym = nonempty_attribute("#{type}-acronym")
+            return acronym if acronym
 
-            prefix = organization_abbreviation(default_publisher_name) == org_short ? "" : "#{org_short} "
-            list << B::OrganizationType::Identifier.new(
-              content: "#{prefix}#{ids.join('/')}", type: "full",
-            )
-            list
+            number = nonempty_attribute("#{type}-number")
+            return nil unless number
+
+            code = nonempty_attribute("#{type}-type")
+            code = "" if code == "Other"
+            "#{code} #{number}".strip
+          end
+
+          # The legacy full committee identifier joins every subdivision's
+          # identifier (e.g. the committee acronym and the workgroup acronym).
+          def add_full_committee_identifier(subdivisions)
+            target = subdivisions.find { |s| !Array(s.identifier).empty? }
+            return unless target
+
+            identifiers = subdivisions.flat_map do |subdivision|
+              Array(subdivision.identifier).map(&:content)
+            end.compact
+            return if identifiers.empty?
+
+            target.identifier = Array(target.identifier) +
+              [B::OrganizationType::Identifier.new(
+                content: identifiers.join("/"), type: "full",
+              )]
+          end
+
+          def nonempty_attribute(name)
+            value = attr(name)
+            value.nil? || value.empty? ? nil : value
           end
 
           def contributor(role, organization: nil, description: nil)
@@ -602,12 +655,29 @@ module Metanorma
             ext = JcgmExt.new(
               doctype: ::Relaton::Bipm::Doctype.new(content: doctype),
               flavor: "jcgm",
+              comment_period: comment_period,
               structuredidentifier: structured_identifier,
               si_aspect: si_aspect,
               meeting_note: attr("meeting-note"),
             )
             ext.schema_version = nil
             ext
+          end
+
+          def comment_period
+            from = comment_period_date(attr("comment-period-from"))
+            to = comment_period_date(attr("comment-period-to"))
+            return nil if from.nil? && to.nil?
+
+            ::Relaton::Bipm::CommentPeriod.new(from: from, to: to)
+          end
+
+          def comment_period_date(value)
+            return nil if value.nil? || value.empty?
+
+            Date.iso8601(value)
+          rescue ArgumentError
+            nil
           end
 
           def doctype

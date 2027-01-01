@@ -163,6 +163,16 @@ module Metanorma
           section_identity(clause, node, obligation: "normative")
           clause.type = "terms"
           clause.title = section_title(node)
+          authored_boilerplate = Array(node.children).any? do |child|
+            !comment?(child) && section_style(child) == "boilerplate"
+          end
+          terms_present = Array(node.children).any? do |child|
+            !comment?(child) && subsection_node?(child) &&
+              section_style(child) != "boilerplate"
+          end
+          unless authored_boilerplate
+            append_terms_boilerplate(clause, terms_present, path)
+          end
           Array(node.children).each_with_index do |child, index|
             next if comment?(child)
 
@@ -175,13 +185,26 @@ module Metanorma
                   block(clause, sub, "#{at}/boilerplate/#{i}")
                 end
               else
-                add_terms_section(clause, child, at)
+                add_terms_section(clause, child, at, boilerplate: false)
               end
             else
               block(clause, child, at)
             end
           end
           append(root.sections, "clause", clause)
+        end
+
+        # The legacy terms boilerplate paragraph: the standard sentence when
+        # the section carries terms, and the no-terms sentence otherwise.
+        def append_terms_boilerplate(container, terms_present, path)
+          key = terms_present ? "internal_terms_boilerplate" :
+            "no_terms_boilerplate"
+          label = document_label(key).to_s.strip
+          return if label.empty?
+
+          append(container, "p",
+                 paragraph(CORE::ParagraphBlock.new(content: label),
+                           "#{path}/boilerplate", authored: false))
         end
 
         # Include resolution nests a level-1 section under the enclosing
@@ -236,6 +259,18 @@ module Metanorma
           section_identity(section, node, obligation: "normative")
           toc = true if section.type.to_s == "toc"
           section.title = section_title(node)
+          nested_terms = Array(node.children).select do |child|
+            !comment?(child) && subsection_node?(child) &&
+              terms_heading?(child)
+          end
+          unless nested_terms.empty?
+            terms_present = nested_terms.any? do |child|
+              Array(child.children).any? do |sub|
+                !comment?(sub) && subsection_node?(sub)
+              end
+            end
+            append_terms_boilerplate(section, terms_present, path)
+          end
           add_section_children(section, node, path, toc ? :toc : :clause)
           section
         end
@@ -318,7 +353,7 @@ module Metanorma
               (@hoisted_sections ||= []) << [child, at]
             elsif subsection_node?(child)
               if terms_heading?(child)
-                add_terms_section(parent, child, at)
+                add_terms_section(parent, child, at, boilerplate: false)
               else
                 append(parent, "clause", subsection(child, at, kind))
               end
@@ -2137,7 +2172,10 @@ module Metanorma
           language = "en" if language.empty?
           path = File.join(__dir__, "..",
                            "boilerplate-#{language}.adoc")
-          File.file?(path) ? path : nil
+          return path if File.file?(path)
+
+          fallback = File.join(__dir__, "..", "boilerplate-en.adoc")
+          File.file?(fallback) ? fallback : nil
         end
 
         def add_boilerplate_statement(result, node, lines, path)

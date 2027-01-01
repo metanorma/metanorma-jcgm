@@ -199,4 +199,28 @@ RSpec.describe Metanorma::Jcgm::Document::Builder do
     expect(terms.anchor).to eq("sec_3.1")
     expect(terms.terms.first.anchor).to eq("sec_3.1.1")
   end
+
+  it "inserts the legacy terms boilerplate in terms sections" do
+    document = <<~ADOC
+      = Terms boilerplate test
+      :docnumber: 3
+      :language: en
+
+      [heading=terms and definitions]
+      == Terms specific
+
+      === ((widget))
+
+      definition of widget
+
+      == Terms and Definitions
+    ADOC
+    xml = build(document).sections.to_xml
+    expect(xml).to include(
+      "For the purposes of this document, the following terms and definitions apply.",
+    )
+    expect(xml).to include(
+      "No terms and definitions are listed in this document.",
+    )
+  end
 end

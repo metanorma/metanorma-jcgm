@@ -4,8 +4,11 @@ SimpleCov.start do
 end
 
 require "bundler/setup"
+require "fileutils"
+require "tmpdir"
 require "moxml"
 Moxml.configure { |c| c.adapter = :leptris }
+require "metanorma"
 require "metanorma-jcgm"
 require "metanorma/jcgm"
 require "rspec/matchers"
@@ -83,6 +86,23 @@ def boilerplate(_lang = "en")
   ).gsub(/’/, "&#8217;").gsub(/©/, "&#169;")
 end
 
+def convert_jcgm_adoc(input)
+  Dir.mktmpdir("jcgm-spec-") do |dir|
+    source = File.join(dir, "test.adoc")
+    File.write(source, input)
+    out = File.join(dir, "out")
+    FileUtils.mkdir_p(out)
+    compiler = Metanorma::Compile.new
+    compiler.compile(source, type: :jcgm, extension_keys: [:xml],
+                     output_dir: out, agree_to_terms: true,
+                     install_fonts: false, novalid: true,
+                     base_dir: dir, frontend: :model)
+    raise compiler.errors.inspect unless compiler.errors.empty?
+
+    File.read(File.join(out, "test.xml"), encoding: "UTF-8")
+  end
+end
+
 def boilerplate_filepath
   File.join(File.dirname(__FILE__), "..", "lib", "metanorma", "jcgm",
             "boilerplate-en.adoc")
@@ -144,7 +164,7 @@ JCGM_LOGO = <<~XML.freeze
   <image src="" mimetype="image/svg+xml">
   #{File.read('./lib/metanorma/jcgm/assets/logo/bipm-logo_jcgm.svg').sub(
     '<?xml version="1.0" encoding="UTF-8"?>', ''
-  ).sub('<svg ', '<svg preserveaspectratio="xMidYMin slice" ')}
+  ).sub('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ')}
   </image>
   </logo>
 
