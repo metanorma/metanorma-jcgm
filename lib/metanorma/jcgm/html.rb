@@ -19,6 +19,21 @@ module Metanorma
           "fr" => { "date" => "Date", "draft_label" => "brouillon" },
         }.freeze
 
+        # The theme's cover template places the publisher marks its
+        # theme declares for the cover slot.
+        def front_matter_assigns(doc)
+          super.merge(
+            "publisher_logos" => publisher_logo_spans(
+              slot: "cover", height: 40, span_class: "cover-logo",
+            ),
+          )
+        end
+
+        def build_styles
+          path = File.join(Metanorma::Jcgm::DATA_DIR, "reader.css")
+          "#{super}\n#{File.read(path, encoding: 'UTF-8')}"
+        end
+
         # The BIPM/JCGM native titlepage (isodoc bipm) carries the full
         # cover identity: the stage/type bands, the docnumber line with
         # its draft date, the bilingual cover title, the publisher line,

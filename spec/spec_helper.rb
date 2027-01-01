@@ -4,8 +4,6 @@ SimpleCov.start do
 end
 
 require "bundler/setup"
-require "moxml"
-Moxml.configure { |c| c.adapter = :nokogiri }
 require "metanorma-jcgm"
 require "metanorma/jcgm"
 require "rspec/matchers"
