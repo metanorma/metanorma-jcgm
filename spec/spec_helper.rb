@@ -142,7 +142,7 @@ JCGM_LOGO = <<~XML.freeze
   <image src="" mimetype="image/svg+xml">
   #{File.read('./lib/isodoc/jcgm/html/logo/bipm-logo_jcgm.svg').sub(
     '<?xml version="1.0" encoding="UTF-8"?>', ''
-  ).sub('<svg ', '<svg preserveAspectRatio="xMidYMin slice" ')}
+  ).sub('<svg ', '<svg preserveaspectratio="xMidYMin slice" ')}
   </image>
   </logo>
 
