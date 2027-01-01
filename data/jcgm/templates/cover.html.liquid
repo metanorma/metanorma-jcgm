@@ -1,4 +1,7 @@
 <section class="title-section" aria-label="Cover">
+  {% for logo in publisher_logos %}
+  <div class="cover-publishers">{{ logo }}</div>
+  {% endfor %}
   <p class="cover-publisher">{{ publisher_name | escape }}</p>
   {% if doc_id %}<p class="cover-doc-id">{{ doc_id | escape }}</p>{% endif %}
   {% if title %}<h1 class="cover-title">{{ title | escape }}</h1>{% endif %}
