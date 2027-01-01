@@ -185,19 +185,28 @@ RSpec.describe IsoDoc::Jcgm do
       .to be_xml_equivalent_to presxml
   end
 
-  it "joins bracketed references when the separator spans text nodes" do
-    doc = Moxml.parse(<<~XML)
-      <p xmlns="http://riboseinc.com/isoxml">[<semx element="eref"><fmt-eref>1</fmt-eref></semx>]<eref bibitemid="B"/>2]</p>
-    XML
-    second = doc.at_xpath("//xmlns:eref")
-    second.previous = ", "
-    second.previous = "["
+  describe "#jcgm_eref" do
+    let(:doc) do
+      xml = Moxml.parse(<<~XML)
+        <p xmlns="http://riboseinc.com/isoxml">[<semx element="eref"><fmt-eref>1</fmt-eref></semx>]<eref bibitemid="B"/>2]</p>
+      XML
+      second = xml.at_xpath("//xmlns:eref")
+      second.previous = ", "
+      second.previous = "["
+      xml
+    end
 
-    IsoDoc::Jcgm::PresentationXMLConvert.new(presxml_options)
-      .jcgm_eref(doc, "//fmt-eref")
+    let(:expected) do
+      <<~XML
+        <p xmlns="http://riboseinc.com/isoxml">[<semx element="eref"><fmt-eref>1</fmt-eref></semx>, <eref bibitemid="B"/>2]</p>
+      XML
+    end
 
-    expect(doc.to_xml).to be_xml_equivalent_to(<<~XML)
-      <p xmlns="http://riboseinc.com/isoxml">[<semx element="eref"><fmt-eref>1</fmt-eref></semx>, <eref bibitemid="B"/>2]</p>
-    XML
+    it "joins bracketed references when the separator spans text nodes" do
+      IsoDoc::Jcgm::PresentationXMLConvert.new(presxml_options)
+        .jcgm_eref(doc, "//fmt-eref")
+
+      expect(doc.to_xml).to be_xml_equivalent_to(expected)
+    end
   end
 end

@@ -160,19 +160,23 @@ module IsoDoc
         end
       end
 
-      # The separator between two references may span several text nodes.
       def join_reference_brackets(wrapper)
+        separator = reference_separator(wrapper) or return
+        return unless /\A\],\s+\[\z/.match?(separator.map(&:text).join)
+
+        separator.each(&:remove)
+        wrapper.next = ", "
+      end
+
+      # The separator between two references may span several text nodes.
+      def reference_separator(wrapper)
         separator = []
         sibling = wrapper.next
         while sibling&.text?
           separator << sibling
           sibling = sibling.next
         end
-        return unless %w(eref origin fmt-eref fmt-origin).include?(sibling&.name)
-        return unless /\A\],\s+\[\z/.match?(separator.map(&:text).join)
-
-        separator.each(&:remove)
-        wrapper.next = ", "
+        separator if %w(eref origin fmt-eref fmt-origin).include?(sibling&.name)
       end
 
       def extract_brackets(node)
