@@ -41,13 +41,13 @@ module Metanorma
         end
 
         def join
-          parts = []
-          parts << yield(title_intro) if title_intro
-          parts << yield(title_main) if title_main
-          parts << yield(title_full) if title_full && !title_main
+          parts = [title_intro, title_main || title_full].compact.map do |part|
+            yield(part.for_display)
+          end
           if title_part
-            prefix = title_part_prefix ? yield(title_part_prefix).to_s.strip : ""
-            part_val = yield(title_part)
+            prefix = title_part_prefix && yield(title_part_prefix.for_display)
+            prefix = prefix.to_s.strip
+            part_val = yield(title_part.for_display)
             if prefix.empty?
               parts << part_val
             else

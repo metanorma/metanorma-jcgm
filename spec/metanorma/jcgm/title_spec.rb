@@ -5,15 +5,14 @@ require "metanorma/core/document_html_converter"
 require "tmpdir"
 
 RSpec.describe "JCGM HTML document titles" do
+  def formula(math, source)
+    '<stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML">' \
+      "#{math}</math><asciimath>#{source}</asciimath></stem>"
+  end
+
   def temperature(number, unit)
-    <<~XML.delete("\n")
-      <stem type="MathML">
-        <math xmlns="http://www.w3.org/1998/Math/MathML">
-          <mn>#{number}</mn><mo>&#x2062;</mo><mi>#{unit}</mi>
-        </math>
-        <asciimath>#{number} "unitsml(#{unit})"</asciimath>
-      </stem>
-    XML
+    formula("<mn>#{number}</mn><mo>&#x2062;</mo><mi>#{unit}</mi>",
+            %(#{number} "unitsml(#{unit})"))
   end
 
   def render_html(title)
@@ -54,6 +53,55 @@ RSpec.describe "JCGM HTML document titles" do
     html = render_html("The Provisional #{scale}")
     expect_title(html, "The Provisional Low Temperature Scale from 0.9 mK to 1 K, PLTS-2000",
                  header: "The Provisional Low Temperature Scale from 0.9 mK to 1 K,...")
+  end
+
+  it "reads the two WPN-238 symbols from indented MathML in order" do
+    symbols = [%w[M r], %w[B j]].map do |base, index|
+      formula(<<~XML, "ii(#{base})_#{index}")
+        <mstyle displaystyle="false">
+          <msub>
+            <mstyle mathvariant="italic"><mi>#{base}</mi></mstyle>
+            <mi>#{index}</mi>
+          </msub>
+        </mstyle>
+      XML
+    end
+    html = render_html("The relation between the numbers #{symbols.join(' and ')}")
+    expect_title(html, "The relation between the numbers Mr and Bj")
+  end
+
+  it "keeps the subscript next to the chemical symbol in Rapport 2019/04" do
+    symbol = formula("<msub>\n  <mi>d</mi>\n  <mn>6</mn>\n</msub>", "d_6")
+    html = render_html("Sulfonic acid-#{symbol} [ISRD-07]")
+    expect_title(html, "Sulfonic acid-d6 [ISRD-07]")
+  end
+
+  it "shows the wavelength and unit without AsciiMath commands" do
+    wavelength = formula("<mrow><mi>λ</mi></mrow><mo>≈</mo><mn>515</mn>" \
+                         "<mo>&#x2062;</mo><mi>nm</mi>", 'ii(lambda) ~~ 515 "unitsml(nm)"')
+    expect_title(render_html("Iodine (#{wavelength})"), "Iodine (λ≈515 nm)")
+  end
+
+  it "reads the isotope and frequency once without source markup" do
+    isotope = formula('<msup><mtext/><mn>1</mn></msup><mtext>H</mtext>', '""^{1} "H"')
+    frequency = formula("<mi>f</mi><mo>≈</mo><mn>1267</mn><mo>&#x2062;</mo><mi>THz</mi>",
+                        'f ~~ 1267 "unitsml(THz)"')
+    html = render_html("Hydrogen #{isotope} Atom (#{frequency})")
+    expect_title(html, "Hydrogen 1H Atom (f≈1267 THz)")
+  end
+
+  it "uses the same displayed formula in joined titles and retains source-only stems" do
+    symbol = formula("<msub><mi>M</mi><mi>r</mi></msub>", "ii(M)_r")
+    bibdata = Metanorma::Jcgm::Document::Metadata::IsoBibliographicItem.from_xml(<<~XML)
+      <bibdata>
+        <title language="en" type="title-main">Numbers</title>
+        <title language="en" type="title-part">#{symbol} and <stem><asciimath>x</asciimath></stem></title>
+      </bibdata>
+    XML
+    expect(Metanorma::Html::StandardRenderer.new.extract_display_title(bibdata))
+      .to eq("Numbers — Mr and x")
+    expect(bibdata.title_for("en").to_s).to eq("Numbers — Mr and x")
+    expect(bibdata.to_xml).to include("ii(M)_r")
   end
 
   it "keeps the separator and prefix before a part containing a formula" do

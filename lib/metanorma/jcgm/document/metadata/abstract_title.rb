@@ -76,7 +76,17 @@ module Metanorma
         def value
           return Array(content).join unless element_order&.any?(&:element?)
 
-          Metanorma::Document::PlainText.call(self)
+          Metanorma::Document::PlainText.call(for_display)
+        end
+
+        # Both PlainText and the HTML title join prefer AsciiMath source.
+        # Give them the displayed text on a copy, keeping the XML intact.
+        def for_display
+          return self unless Array(stem).any? { |item| item.math&.any? }
+
+          dup.tap do |title|
+            title.stem = stem.map { |item| display_stem(item) }
+          end
         end
 
         def value=(text)
@@ -102,6 +112,20 @@ module Metanorma
 
         def read_value(model, text)
           model.value = text.to_s
+        end
+
+        private
+
+        def display_stem(item)
+          extractor = Metanorma::Document::PlainText::EXTRACTOR
+          text = Array(item.math).map do |math|
+            extractor.extract_plain_text(math)
+          end.join(" ")
+          # Ignore pretty-print indentation and retain the invisible times
+          # between a quantity and its unit as a space.
+          text = text.gsub(/\s*\n\s*/, "").tr("\u2062", " ")
+          text = extractor.normalize_math_text(text)
+          text.empty? ? item : item.class.new(text: [text])
         end
       end
     end
