@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Jcgm
-    class PresentationXMLConvert < IsoDoc::Generic::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Generic::PresentationXMLConvert
       def table_delim
         l10n("x.<tab/>").sub("x", "") # force French " .</tab>"
       end
@@ -66,4 +67,5 @@ module IsoDoc
       end
     end
   end
+end
 end

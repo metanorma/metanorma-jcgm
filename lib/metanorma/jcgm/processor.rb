@@ -31,10 +31,10 @@ module Metanorma
                   fonts: fonts.empty? ? nil : fonts
           ).convert(inname, isodoc_node, nil, outname)
         when :presentation
-          IsoDoc::Jcgm::PresentationXMLConvert.new(options)
+          Metanorma::Jcgm::Presentation::XMLConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
         when :pdf
-          IsoDoc::Jcgm::PdfConvert.new(options)
+          Metanorma::Jcgm::PdfConvert.new(options)
             .convert(inname, isodoc_node, nil, outname)
         else
           super

@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Jcgm
-    class Xref < IsoDoc::Xref
+    module Presentation
+    class Xref < Metanorma::Presentation::Xref
       def clause_order_main(docxml)
         if @klass.amd?(docxml)
           [{ path: "//sections/clause", multi: true }]
@@ -102,4 +103,5 @@ module IsoDoc
       end
     end
   end
+end
 end

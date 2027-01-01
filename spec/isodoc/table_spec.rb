@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "processes table" do
     input = <<~INPUT
       <jcgm-standard xmlns="https://open.ribose.com/standards/bipm">
@@ -263,7 +263,7 @@ RSpec.describe IsoDoc::Jcgm do
     OUTPUT
 
     pres_output =
-      IsoDoc::Jcgm::PresentationXMLConvert
+      Metanorma::Jcgm::Presentation::XMLConvert
         .new(presxml_options)
         .convert("test", input.sub("<sections>",
                                    "<bibdata>#{jcgm_ext}</bibdata><sections>"), true)

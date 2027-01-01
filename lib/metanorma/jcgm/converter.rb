@@ -86,7 +86,6 @@ module Metanorma
       end
 
       # HTML comes from the document-model engine (metanorma-core); the old
-      # IsoDoc HTML converter is removed.
       def html_converter(node)
         Metanorma::Core::Isodoc.create(
           :jcgm, presxml: false, html_engine: :document,
@@ -98,7 +97,7 @@ module Metanorma
       end
 
       def presentation_xml_converter(node)
-        IsoDoc::Jcgm::PresentationXMLConvert
+        Metanorma::Jcgm::Presentation::XMLConvert
           .new(html_extract_attributes(node)
           .merge(output_formats: ::Metanorma::Jcgm::Processor.new
           .output_formats))
@@ -106,7 +105,7 @@ module Metanorma
 
       def pdf_converter(node)
         node.attr("no-pdf") and return nil
-        IsoDoc::Jcgm::PdfConvert.new(pdf_extract_attributes(node))
+        Metanorma::Jcgm::PdfConvert.new(pdf_extract_attributes(node))
       end
     end
   end

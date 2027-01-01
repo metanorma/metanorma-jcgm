@@ -142,7 +142,7 @@ HDR
 JCGM_LOGO = <<~XML.freeze
      <logo>
   <image src="" mimetype="image/svg+xml">
-  #{File.read('./lib/isodoc/jcgm/html/logo/bipm-logo_jcgm.svg').sub(
+  #{File.read('./lib/metanorma/jcgm/assets/logo/bipm-logo_jcgm.svg').sub(
     '<?xml version="1.0" encoding="UTF-8"?>', ''
   ).sub('<svg ', '<svg preserveaspectratio="xMidYMin slice" ')}
   </image>

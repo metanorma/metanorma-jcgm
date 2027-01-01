@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Jcgm
-    class PresentationXMLConvert < IsoDoc::Generic::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Generic::PresentationXMLConvert
       def subclause?(target, type, from)
         (from&.include?(".") && type == "clause") ||
           type == "list" ||
@@ -56,4 +57,5 @@ module IsoDoc
       end
     end
   end
+end
 end

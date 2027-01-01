@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "renders JCGM clause order and labels in presentation XML" do
     input = <<~INPUT
       <jcgm-standard xmlns="https://www.metanorma.org/ns/standoc">
@@ -28,7 +28,7 @@ RSpec.describe IsoDoc::Jcgm do
         </sections>
       </jcgm-standard>
     INPUT
-    output = IsoDoc::Jcgm::PresentationXMLConvert.new(presxml_options)
+    output = Metanorma::Jcgm::Presentation::XMLConvert.new(presxml_options)
       .convert("test", input, true)
     expect(output).to include("class=\"fmt-element-name\">Clause")
   end

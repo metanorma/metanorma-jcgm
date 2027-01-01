@@ -11,7 +11,7 @@ module Metanorma
       class Renderer < Metanorma::Html::StandardRenderer
         register_render "Metanorma::Jcgm::Document::Root", :render_standard_document
 
-        I18N_DIR = File.expand_path("../../isodoc/jcgm", __dir__)
+        I18N_DIR = File.expand_path("i18n", __dir__)
 
         # isodoc's JCGM i18n labels layered over the isodoc defaults.
         JCGM_LABELS = {

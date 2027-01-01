@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "processes simple terms & definitions" do
     input = <<~INPUT
       <jcgm-standard xmlns="http://riboseinc.com/isoxml">
@@ -98,7 +98,7 @@ RSpec.describe IsoDoc::Jcgm do
     INPUT
 
     pres_output =
-      IsoDoc::Jcgm::PresentationXMLConvert
+      Metanorma::Jcgm::Presentation::XMLConvert
         .new(presxml_options)
         .convert("test", input.sub("<sections>",
                                    "<bibdata>#{jcgm_ext}</bibdata><sections>"), true)

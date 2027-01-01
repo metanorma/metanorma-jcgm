@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "processes footnotes" do
     input = <<~INPUT
       <jcgm-standard xmlns="http://riboseinc.com/isoxml">
@@ -170,7 +170,7 @@ RSpec.describe IsoDoc::Jcgm do
     OUTPUT
 
     pres_output =
-      IsoDoc::Jcgm::PresentationXMLConvert
+      Metanorma::Jcgm::Presentation::XMLConvert
         .new(presxml_options)
         .convert("test",
                  input.sub("<sections>",

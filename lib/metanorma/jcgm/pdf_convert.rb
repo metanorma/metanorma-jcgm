@@ -1,20 +1,22 @@
-require "isodoc"
+require "metanorma/output"
 require "metanorma-generic"
-require_relative "base_convert"
-require_relative "init"
+require_relative "presentation/base_convert"
+require_relative "presentation/init"
 
-module IsoDoc
+module Metanorma
   module Jcgm
-    class PdfConvert < IsoDoc::Generic::PdfConvert
-      STYLESHEET = File.expand_path("jcgm.standard.xsl", __dir__)
+    class PdfConvert < Metanorma::Generic::PdfConvert
+      def presentation_xml_converter
+        Presentation::XMLConvert.new(language: @lang, script: @script)
+      end
 
       def initialize(options)
         super
-        @libdir = File.dirname(__FILE__)
+        @libdir = File.expand_path("xsl", __dir__)
       end
 
       def pdf_stylesheet(_docxml)
-        STYLESHEET
+        "jcgm.standard.xsl"
       end
 
       def pdf_options(docxml, filename)
@@ -30,8 +32,8 @@ module IsoDoc
         super
       end
 
-      include Init
-      include BaseConvert
+      include Presentation::Init
+      include Presentation::BaseConvert
     end
   end
 end

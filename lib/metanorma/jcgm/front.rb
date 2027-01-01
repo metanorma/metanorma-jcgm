@@ -105,7 +105,7 @@ module Metanorma
 
       def title_nums(node, xml, lang)
         @i18n_cache ||= {}
-        @i18n_cache[lang] ||= ::IsoDoc::Jcgm::I18n.new(lang, ::Metanorma::Utils::default_script(lang))
+        @i18n_cache[lang] ||= ::Metanorma::Jcgm::I18n.new(lang, ::Metanorma::Utils::default_script(lang))
         ret = title_nums_prep(node)
         ret.each do |k, v|
           title_num_prefix(k, v, xml, lang)

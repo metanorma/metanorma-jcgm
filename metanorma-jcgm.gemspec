@@ -28,7 +28,6 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
-  spec.add_dependency "asciidoctor"
   spec.add_dependency "metanorma", "~> 3.6.0"
   spec.add_dependency "lutaml", "~> 0.12.20"
   spec.add_dependency "plurimath", "~> 0.12"

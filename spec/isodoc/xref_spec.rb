@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "cross-references sections" do
     input = <<~INPUT
       <jcgm-standard xmlns="http://riboseinc.com/isoxml">
@@ -257,7 +257,7 @@ RSpec.describe IsoDoc::Jcgm do
        </foreword>
     OUTPUT
 
-    expect(strip_guid(IsoDoc::Jcgm::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Jcgm::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input.sub("<sections>",
                                  "<bibdata>#{jcgm_ext}</bibdata><sections>"), true)
@@ -640,7 +640,7 @@ RSpec.describe IsoDoc::Jcgm do
         </jcgm-standard>
     OUTPUT
 
-    expect(strip_guid(IsoDoc::Jcgm::PresentationXMLConvert
+    expect(strip_guid(Metanorma::Jcgm::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input.sub("</bibdata>",
                                  "#{jcgm_ext}</bibdata>"), true)

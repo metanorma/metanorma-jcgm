@@ -93,7 +93,7 @@ module Metanorma
           lang = (langs.find { |l| l.current.to_s == "true" } || langs.first)&.value.to_s
           lang = "en" if lang.empty?
           (@draft_labels ||= {})[lang] ||= begin
-            IsoDoc::Jcgm::I18n.new(lang, "Latn").get["draft_label"] || "draft"
+            Metanorma::Jcgm::I18n.new(lang, "Latn").get["draft_label"] || "draft"
           rescue LoadError, NameError, Errno::ENOENT
             "draft"
           end

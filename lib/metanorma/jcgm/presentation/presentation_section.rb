@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Jcgm
-    class PresentationXMLConvert < IsoDoc::Generic::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Generic::PresentationXMLConvert
       def middle_title_template
         middle_title_main + middle_title_amd
       end
@@ -33,4 +34,5 @@ module IsoDoc
       end
     end
   end
+end
 end

@@ -1,9 +1,7 @@
 require "metanorma-core"
 require "metanorma/jcgm"
 require "metanorma/jcgm/version"
-require "isodoc/jcgm"
-
-require "asciidoctor" unless defined? Asciidoctor::Converter
+require "metanorma/jcgm/presentation"
 
 if defined? Metanorma::Registry
   require_relative "metanorma/jcgm"

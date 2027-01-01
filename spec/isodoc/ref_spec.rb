@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jcgm do
+RSpec.describe Metanorma::Jcgm do
   it "processes bibliographic localities in JCGM" do
     input = <<~INPUT
           <jcgm-standard xmlns="http://riboseinc.com/isoxml">
@@ -76,7 +76,7 @@ RSpec.describe IsoDoc::Jcgm do
       </foreword>
     PRESXML
 
-    expect(strip_guid(Moxml.parse(IsoDoc::Jcgm::PresentationXMLConvert
+    expect(strip_guid(Moxml.parse(Metanorma::Jcgm::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input.sub("</bibdata>", "#{jcgm_ext}</bibdata>"), true))
       .at_xpath(".//xmlns:foreword").to_xml))
@@ -178,7 +178,7 @@ RSpec.describe IsoDoc::Jcgm do
       </foreword>
     OUTPUT
 
-    expect(strip_guid(Moxml.parse(IsoDoc::Jcgm::PresentationXMLConvert
+    expect(strip_guid(Moxml.parse(Metanorma::Jcgm::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true))
       .at_xpath(".//xmlns:foreword").to_xml))

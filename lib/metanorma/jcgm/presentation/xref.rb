@@ -1,12 +1,13 @@
 require_relative "xref_section"
 require_relative "xref_figure"
 
-module IsoDoc
+module Metanorma
   module Jcgm
-    class Counter < IsoDoc::XrefGen::Counter
+    module Presentation
+    class Counter < Metanorma::Presentation::XrefGen::Counter
     end
 
-    class Xref < IsoDoc::Xref
+    class Xref < Metanorma::Presentation::Xref
       attr_accessor :anchors_previous, :anchors
 
       def initialize(lang, script, klass, i18n, options = {})
@@ -223,4 +224,5 @@ module IsoDoc
       end
     end
   end
+end
 end

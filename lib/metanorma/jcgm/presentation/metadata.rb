@@ -1,8 +1,9 @@
-require "isodoc"
+require "metanorma/presentation"
 
-module IsoDoc
+module Metanorma
   module Jcgm
-    class Metadata < IsoDoc::Generic::Metadata
+    module Presentation
+    class Metadata < Metanorma::Generic::Metadata
       def configuration
         Metanorma::Jcgm.configuration
       end
@@ -66,7 +67,7 @@ module IsoDoc
         suffix = to_xml(part.children)
         if titlenums[:part] &&
             t = title_part_prefix(titlenums[:part].document.root, "part", lang)
-          i = IsoDoc::I18n.new(lang, ::Metanorma::Utils.default_script(lang))
+          i = Metanorma::I18n.new(lang, ::Metanorma::Utils.default_script(lang))
           suffix = i.l10n("<esc>#{t}</esc>: <esc>#{suffix}</esc>")
         end
         suffix
@@ -245,4 +246,5 @@ module IsoDoc
       end
     end
   end
+end
 end

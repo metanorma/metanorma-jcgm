@@ -1,6 +1,7 @@
-module IsoDoc
+module Metanorma
   module Jcgm
-    class PresentationXMLConvert < IsoDoc::Generic::PresentationXMLConvert
+    module Presentation
+    class XMLConvert < Metanorma::Generic::PresentationXMLConvert
       def fn_ref_label(fnote)
         iso_fn_ref_label(fnote)
       end
@@ -63,4 +64,5 @@ module IsoDoc
       end
     end
   end
+end
 end

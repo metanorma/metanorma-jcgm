@@ -10,13 +10,10 @@ html_bodyfont: Times New Roman
 html_headerfont: Times New Roman
 html_normalfontsize: "15px"
 html_footnotefontsize: "0.9em"
-i18nyaml: 
-  en: lib/isodoc/jcgm/i18n-en.yaml
-  fr: lib/isodoc/jcgm/i18n-fr.yaml
+i18nyaml:
+  en: lib/metanorma/jcgm/i18n/i18n-en.yaml
+  fr: lib/metanorma/jcgm/i18n/i18n-fr.yaml
 validate_rng_file: lib/metanorma/jcgm/jcgm.rng
-htmlcoverpage: lib/isodoc/jcgm/html/html_bipm_titlepage.html
-htmlintropage: lib/isodoc/jcgm/html/html_bipm_intro.html
-htmlstylesheet: lib/isodoc/jcgm/html/htmlstyle.scss
 boilerplate:
   en: lib/metanorma/jcgm/boilerplate-en.adoc
   fr: lib/metanorma/jcgm/boilerplate-en.adoc
