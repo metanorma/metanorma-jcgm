@@ -156,12 +156,27 @@ module IsoDoc
       def jcgm_eref(docxml, xpath)
         docxml.xpath(ns(xpath)).each { |x| extract_brackets(x) }
         docxml.xpath(ns(xpath)).each do |x| # rubocop: disable Style/CombinableLoops
-          if x.parent.next&.text? && /^\],\s+\[$/.match?(x.parent.next.text) &&
-              %w(eref origin fmt-eref
-                 fmt-origin).include?(x.parent.next.next&.name)
-            x.parent.next.replace(", ")
-          end
+          join_reference_brackets(x.parent)
         end
+      end
+
+      def join_reference_brackets(wrapper)
+        separator = reference_separator(wrapper) or return
+        return unless /\A\],\s+\[\z/.match?(separator.map(&:text).join)
+
+        separator.each(&:remove)
+        wrapper.next = ", "
+      end
+
+      # The separator between two references may span several text nodes.
+      def reference_separator(wrapper)
+        separator = []
+        sibling = wrapper.next
+        while sibling&.text?
+          separator << sibling
+          sibling = sibling.next
+        end
+        separator if %w(eref origin fmt-eref fmt-origin).include?(sibling&.name)
       end
 
       def extract_brackets(node)
