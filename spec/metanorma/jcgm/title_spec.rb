@@ -91,7 +91,8 @@ RSpec.describe "JCGM HTML document titles" do
 
       html = render_html("Guide")
       expect(theme.load(:jcgm).theme_css_path).to eq(File.join(iso, "custom.css"))
-      expect(html).to include(headings, notes, '[data-theme="sepia"] .title-section .cover-title')
+      expect(html).to include(headings, notes)
+      expect(html).to include(".title-section h1.cover-title { color: #fff; }")
     end
   end
 
