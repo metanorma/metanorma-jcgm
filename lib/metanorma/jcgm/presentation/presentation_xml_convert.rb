@@ -161,7 +161,7 @@ module Metanorma
       def jcgm_eref(docxml, xpath)
         docxml.xpath(ns(xpath)).each { |x| extract_brackets(x) }
         # merge adjacent text nodes
-        docxml.root.replace(Nokogiri::XML(docxml.root.to_xml).root)
+        docxml.root = docxml.context.parse(docxml.root.to_xml).root
         docxml.xpath(ns(xpath)).each do |x| # rubocop: disable Style/CombinableLoops
           if x.parent.next&.text? && /^\],\s+\[$/.match?(x.parent.next.text) &&
               %w(eref origin fmt-eref

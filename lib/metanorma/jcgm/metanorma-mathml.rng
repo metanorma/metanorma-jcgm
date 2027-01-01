@@ -34,8 +34,8 @@
     
     Expressed via `combine` (interleave with notAllowed) rather than an
     include-override: annotation-xml/anyElement are defined in the transitively
-    included mathml4-core, and libxml2's RelaxNG (used by Nokogiri for fragment
-    / passthrough validation) cannot override a define from a nested include - -
+    included mathml4-core, and libxml2's RelaxNG cannot override a define
+    from a nested include - -
     it demands the combine attribute and otherwise fails to compile the whole
     grammar (every passthrough then wrongly reports "Invalid passthrough
     content"). jing accepts both forms; combine satisfies both. basicdoc-models#35

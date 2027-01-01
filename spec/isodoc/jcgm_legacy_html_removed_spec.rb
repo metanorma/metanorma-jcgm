@@ -60,8 +60,22 @@ RSpec.describe "JCGM flavor port" do
     expect(hits).to be_empty
   end
 
-  it "drops the asciidoctor dependency from the gemspec" do
+  it "contains no Nokogiri dependency or reference" do
+    files = Dir.glob(File.join(root, "lib/**/*.{rb,rng}")) +
+      [File.join(root, "metanorma-jcgm.gemspec"),
+       File.join(root, "Rakefile"), File.join(root, "metanorma.yml")]
+    expect(files.select { |f| File.read(f, encoding: "UTF-8").match?(/nokogiri/i) })
+      .to be_empty
+    specs = Dir.glob(File.join(root, "spec/**/*.rb")).reject do |f|
+      f.end_with?("jcgm_legacy_html_removed_spec.rb")
+    end
+    expect(specs.select { |f| File.read(f, encoding: "UTF-8").match?(/nokogiri/i) })
+      .to be_empty
+  end
+
+  it "drops the asciidoctor and nokogiri dependencies from the gemspec" do
     spec = Gem::Specification.load(File.join(root, "metanorma-jcgm.gemspec"))
-    expect(spec.dependencies.map(&:name)).not_to include("asciidoctor")
+    expect(spec.dependencies.map(&:name))
+      .not_to include("asciidoctor", "nokogiri")
   end
 end

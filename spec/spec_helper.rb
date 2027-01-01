@@ -5,7 +5,7 @@ end
 
 require "bundler/setup"
 require "moxml"
-Moxml.configure { |c| c.adapter = :nokogiri }
+Moxml.configure { |c| c.adapter = :leptris }
 require "metanorma-jcgm"
 require "metanorma/jcgm"
 require "rspec/matchers"
