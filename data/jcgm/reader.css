@@ -1,0 +1,26 @@
+/* JCGM adjustments, appended after the inherited theme's own CSS. A theme
+   custom.css would replace the inherited one instead. */
+
+/* A long publisher name and document number wraps instead of pushing the
+   number and the header buttons off a narrow screen. */
+.doc-header .header-doc-id {
+  flex-shrink: 1;
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+/* No room for the header mark beside them on a narrow screen. */
+@media (max-width: 600px) {
+  .doc-header .header-brand { display: none; }
+}
+
+/* Header text at 4.5:1 or more on the red and sepia header backgrounds. */
+.doc-header .header-doc-id,
+.doc-header .header-doc-title { opacity: 1; }
+[data-theme="sepia"] .doc-header {
+  background: linear-gradient(135deg, #5c440c 0%, #6b4f10 50%, #7a5a14 100%);
+}
+
+/* The sepia heading colour must not reach the title on the dark cover. */
+.title-section h1.cover-title { color: #fff; }
