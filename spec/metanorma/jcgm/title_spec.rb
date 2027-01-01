@@ -77,7 +77,7 @@ RSpec.describe "JCGM HTML document titles" do
     expect_title(html, "The mise en pratique of x2 and H2O")
   end
 
-  it "adds sepia title contrast without replacing inherited ISO body styles" do
+  it "keeps the sepia cover and inherited ISO styles with and without a formula" do
     # The ISO gem supplies custom.css, while the bundled ISO theme uses extra_css.
     Dir.mktmpdir do |dir|
       iso = File.join(dir, "iso")
@@ -89,14 +89,19 @@ RSpec.describe "JCGM HTML document titles" do
       theme = Metanorma::Html::Theme
       allow(theme).to receive(:single_theme_dirs).and_return([iso, *theme.single_theme_dirs])
 
-      html = render_html("Guide")
+      plain = render_html("Guide")
+      mixed = render_html("Guide at #{temperature('0.9', 'mK')}")
       expect(theme.load(:jcgm).theme_css_path).to eq(File.join(iso, "custom.css"))
-      expect(html).to include(headings, notes)
-      expect(html).to include(".title-section h1.cover-title { color: #fff; }")
+      [plain, mixed].each do |html|
+        expect(html).to include(headings, notes)
+        expect(html).to include(".title-section h1.cover-title { color: #fff; }")
+      end
+      expect_title(plain, "Guide")
+      expect_title(mixed, "Guide at 0.9 mK")
     end
   end
 
-  it "preserves the plain JCGM guide title and leaves the page body unchanged" do
+  it "preserves the plain JCGM guide and its body when adding a title formula" do
     guide = "Guide to the expression of uncertainty in measurement"
     html = render_html(guide)
     expect_title(html, guide)
@@ -105,24 +110,34 @@ RSpec.describe "JCGM HTML document titles" do
     expect(html[body]).to include("<h2>Scope</h2>", "Measure <em>temperature</em>",
                                   "<math", "<mn>1</mn>", "<mi>K</mi>")
     expect(render_html(scale)[body]).to eq(html[body])
+
+    with_formula = render_html("#{guide} at #{temperature('1', 'K')}")
+    expect(with_formula[body]).to eq(html[body])
+    expect_title(with_formula, "#{guide} at 1 K")
   end
 end
 
 RSpec.describe Metanorma::Jcgm::Document::Metadata::AbstractTitle do
-  it "round-trips a plain title with the original JSON, YAML and hash fields" do
+  def parse_title(text)
     bibdata = Metanorma::Jcgm::Document::Metadata::IsoBibliographicItem.from_xml(<<~XML)
       <bibdata>
-        <title type="title-main" language="en" format="text/plain" semx-id="t1">Guide &amp; more</title>
+        <title type="title-main" language="en" format="text/plain" semx-id="t1">#{text}</title>
       </bibdata>
     XML
-    title = bibdata.titles.items.first
+    bibdata.titles.items.first
+  end
+
+  it "round-trips plain and emphasized titles through the same JSON, YAML and hash fields" do
     json = { "_type" => "title-main", "language" => "en", "value" => "Guide & more" }
     fields = json.merge("format" => "text/plain", "semx_id" => "t1")
-    expect(JSON.parse(title.to_json)).to eq(json)
-    expect(YAML.safe_load(title.to_yaml)).to eq(fields)
-    expect(title.to_hash).to eq(fields)
-    expect(described_class.from_json(title.to_json).value).to eq("Guide & more")
-    expect(described_class.from_yaml(title.to_yaml).value).to eq("Guide & more")
-    expect(described_class.from_hash(title.to_hash).value).to eq("Guide & more")
+    ["Guide &amp; more", "Guide &amp; <em>more</em>"].each do |text|
+      title = parse_title(text)
+      expect(JSON.parse(title.to_json)).to eq(json)
+      expect(YAML.safe_load(title.to_yaml)).to eq(fields)
+      expect(title.to_hash).to eq(fields)
+      expect(described_class.from_json(title.to_json).value).to eq("Guide & more")
+      expect(described_class.from_yaml(title.to_yaml).value).to eq("Guide & more")
+      expect(described_class.from_hash(title.to_hash).value).to eq("Guide & more")
+    end
   end
 end
